@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 工作人員帳號（大螢幕、後台）
+    function isStaff() {
+      return request.auth != null
+        && request.auth.token.email == 'staff@crocoil-gala.com';
+    }
+    function signedIn() { return request.auth != null; }
+
+    // 活動狀態（簡報頁、獎項、抽獎）與員工名單：登入即可讀，只有工作人員能改
+    match /gala/{doc} {
+      allow read: if signedIn();
+      allow write: if isStaff();
+    }
+    // 報到紀錄：員工只能新增一筆名單上的報到，不能修改或刪除
+    match /checkins/{id} {
+      allow read: if signedIn();
+      allow create: if isStaff() || (signedIn()
+        && id in get(/databases/$(database)/documents/gala/roster).data.ids
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time);
+      allow update, delete: if isStaff();
+    }
+  }
+}
