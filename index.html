@@ -190,6 +190,8 @@ label>input,label>select{margin-top:4px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
 .adm h2{font-size:22px;color:var(--gold2);margin-bottom:10px}
 .dept{border-bottom:1px solid var(--line)}.dept summary{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px;cursor:pointer;list-style:none}.dept summary::-webkit-details-marker{display:none}.dept summary b::before{content:'▸ ';color:var(--gold)}.dept[open] summary b::before{content:'▾ '}.dept table{margin:0 0 12px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:3px 10px;border-radius:99px;white-space:nowrap}.pill.ok{color:var(--ok);background:rgba(168,220,176,.12)}.pill.warn{color:var(--warn);background:rgba(255,196,138,.14)}.pill.bad{color:#fff;background:#c0392b}
+.pj .pill{position:absolute;top:12px;left:12px;font-size:15px}
 .tblgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}.tblgrid div{padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.22);text-align:center;font-size:13px}.tblgrid b{display:block;font-size:14px}.tblgrid span{color:var(--mute)}.tblgrid .full{background:rgba(168,220,176,.15)}.tblgrid .full span{color:var(--ok)}
 .big-n{font-family:"Noto Serif TC",serif;font-size:44px;color:var(--gold2);line-height:1}
 .bar{height:10px;border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden;margin:8px 0}
@@ -234,11 +236,12 @@ const EXTRA_SLIDE=25;      // 第 26 頁：只有「新增獎項」可以在這�
 const AUTO_TABLE='1';   // 第 1 桌免報到，系統直接視為已報到
 
 /* ========== Firebase 連線 ========== */
-import {initializeApp,getAuth,signInAnonymously,signInWithEmailAndPassword,signOut,onAuthStateChanged,setPersistence,browserSessionPersistence,initializeFirestore,memoryLocalCache,doc,collection,onSnapshot,getDoc,setDoc,updateDoc,writeBatch,runTransaction,serverTimestamp} from './vendor/firebase.js';
+import {initializeApp,getAuth,signInAnonymously,signInWithEmailAndPassword,signOut,onAuthStateChanged,setPersistence,browserSessionPersistence,initializeFirestore,memoryLocalCache,doc,collection,onSnapshot,getDoc,getDocFromServer,setDoc,updateDoc,writeBatch,runTransaction,serverTimestamp} from './vendor/firebase.js';
 const firebaseConfig={apiKey:"AIzaSyDkEQYFLDbDfgExEQ_TJZHFFoeekaofcbM",authDomain:"crocoil-gala.firebaseapp.com",projectId:"crocoil-gala",storageBucket:"crocoil-gala.firebasestorage.app",messagingSenderId:"315978496689",appId:"1:315978496689:web:67f2b396ebf07ced420090"};
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
-const db=initializeFirestore(app,{localCache:memoryLocalCache()});
+// 強制使用 long polling：公司防火牆、防毒軟體常會擋住串流連線，造成畫面不同步
+const db=initializeFirestore(app,{localCache:memoryLocalCache(),experimentalForceLongPolling:true});
 const stateRef=doc(db,'gala','state'),rosterRef=doc(db,'gala','roster');
 const ckRef=id=>doc(db,'checkins',id);
 const DEFAULT_PRIZES=(()=>{const prizes=[['p1','幸福獎','高級細口電手沖壺',2,'small',13],['p2','幸福獎','高級微壓料理鍋',1,'small',13],['p3','幸福獎','高級電烤箱',1,'small',13],['p4','快樂獎','禮券 1,000 元',10,'small',14],['p5','驚喜獎','禮券 2,000 元',10,'small',15],['p6','福氣獎','禮券 2,000 元',10,'small',16],['p7','好運獎','現金 1,000 元',10,'small',18],['p8','財運獎','現金 1,000 元',10,'small',19],['p9','鴻運獎','現金 6,000 元',1,'big',21],['p10','金運獎','現金 8,000 元',1,'big',22],['p11','頭獎','現金 12,000 元',1,'big',23],['p12','特獎','現金 20,000 元',1,'big',24]].map(([id,name,reward,count,tier,slide])=>({id,name,reward,count,tier,slide}));;return prizes})();
@@ -276,17 +279,35 @@ function noteDraw(d){
 const drawStart=d=>startMap[d.at]??d.at;
 
 let unsubs={};
+/* ===== 即時同步：斷線自動重連＋大螢幕/後台定時核對 ===== */
+let conn='connecting',lastSync=0,pendingSince=0;
+function applyState(v){
+  S.slide=v.slide||0;S.maxSlide=v.maxSlide||0;S.prizes=v.prizes||[];S.winners=v.winners||[];S.draw=v.draw||null;
+  noteDraw(S.draw);firstState=false;ready.state=true;
+}
+const sig=v=>v?JSON.stringify([v.slide,v.maxSlide,v.draw,(v.winners||[]).length,(v.prizes||[]).length]):'';
+function listen(key,ref,onData){
+  if(unsubs[key])unsubs[key]();
+  unsubs[key]=onSnapshot(ref,{includeMetadataChanges:true},snap=>{
+    if(key==='state'){
+      conn=snap.metadata.fromCache?'offline':'live';if(!snap.metadata.fromCache)lastSync=Date.now();
+      pendingSince=snap.metadata.hasPendingWrites?(pendingSince||Date.now()):0;
+    }
+    onData(snap);
+  },err=>{
+    console.warn('listener error',key,err);unsubs[key]=null;
+    if(key==='state'){conn='offline';soft()}
+    setTimeout(()=>{if(!unsubs[key]&&auth.currentUser)resubscribe()},2000);   // 2 秒後自動重新連線
+  });
+}
 function watchShared(){
-  if(unsubs.state)return;
-  unsubs.state=onSnapshot(stateRef,snap=>{
+  if(!unsubs.state)listen('state',stateRef,snap=>{
     if(!snap.exists()){stateMissing=true;ready.state=true;if(isStaff())initState();soft();return}
-    stateMissing=false;const v=snap.data();
-    S.slide=v.slide||0;S.maxSlide=v.maxSlide||0;S.prizes=v.prizes||[];S.winners=v.winners||[];S.draw=v.draw||null;
-    noteDraw(S.draw);firstState=false;ready.state=true;soft();
-  },err=>{netErr='無法連線到活動資料，請確認網路後重新整理。';soft()});
-  unsubs.roster=onSnapshot(rosterRef,snap=>{
+    stateMissing=false;applyState(snap.data());soft();
+  });
+  if(!unsubs.roster)listen('roster',rosterRef,snap=>{
     rosterMissing=!snap.exists();S.employees=snap.exists()?(snap.data().list||[]):[];ready.roster=true;soft();
-  },err=>{netErr='無法讀取名單，請確認網路後重新整理。';soft()});
+  });
 }
 function watchMine(){
   if(isStaff())return;
@@ -294,13 +315,38 @@ function watchMine(){
   if(unsubs.mine){unsubs.mine();unsubs.mine=null}
   myLoaded=false;S.checkins={};
   if(!me){myLoaded=true;return}
-  unsubs.mine=onSnapshot(ckRef(me),snap=>{S.checkins=snap.exists()?{[me]:toMs(snap.data().at)}:{};myLoaded=true;soft()},()=>{myLoaded=true;soft()});
+  listen('mine',ckRef(me),snap=>{S.checkins=snap.exists()?{[me]:toMs(snap.data().at)}:{};myLoaded=true;soft()});
 }
 function watchAll(){
   if(unsubs.all)return;
-  unsubs.all=onSnapshot(collection(db,'checkins'),qs=>{const o={};qs.forEach(d=>{o[d.id]=toMs(d.data().at)});S.checkins=o;soft()});
+  listen('all',collection(db,'checkins'),qs=>{const o={};qs.forEach(d=>{o[d.id]=toMs(d.data().at)});S.checkins=o;soft()});
 }
 function unwatchAll(){if(unsubs.all){unsubs.all();unsubs.all=null}}
+// 重新建立所有連線（換回前景、網路恢復、連線錯誤時）
+function resubscribe(){
+  if(!auth.currentUser)return;
+  ['state','roster'].forEach(k=>{if(unsubs[k]){unsubs[k]();unsubs[k]=null}});
+  watchShared();
+  if(isStaff()){unwatchAll();watchAll()}else watchMine();
+}
+// 大螢幕與後台：每 5 秒直接向伺服器核對一次，若發現漏接就立刻補上並重新連線
+async function verify(){
+  if(!isStaff()||document.hidden)return;
+  try{
+    const snap=await getDocFromServer(stateRef);lastSync=Date.now();
+    if(snap.exists()&&sig(snap.data())!==sig(S)&&!pendingSince){console.warn('state drift, resync');applyState(snap.data());resubscribe();soft()}
+    if(conn!=='live'||pendingSince){conn='live';soft()}
+  }catch(e){if(conn!=='offline'){conn='offline';soft()}}
+}
+setInterval(verify,5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){resubscribe();verify()}});
+addEventListener('online',()=>{resubscribe();verify()});
+function connPill(){
+  const stuck=pendingSince&&Date.now()-pendingSince>3000;
+  if(conn==='live'&&!stuck)return `<span class="pill ok">● 已連線・即時同步</span>`;
+  if(stuck)return `<span class="pill warn">● 送出中…網路不穩，請稍候</span>`;
+  return `<span class="pill bad">● 連線中斷，自動重新連線中</span>`;
+}
 async function initState(){
   try{await runTransaction(db,async tx=>{const s=await tx.get(stateRef);if(!s.exists())tx.set(stateRef,{slide:0,maxSlide:0,prizes:DEFAULT_PRIZES,winners:[],draw:null})})}catch(e){console.warn(e)}
 }
@@ -308,8 +354,9 @@ async function boot(){
   try{await setPersistence(auth,browserSessionPersistence)}catch(e){}
   onAuthStateChanged(auth,async u=>{
     if(!u){try{await signInAnonymously(auth)}catch(e){netErr='連線失敗，請確認網路後重新整理。';soft()}return}
-    ready.auth=true;watchShared();
-    if(isStaff()){if(unsubs.mine){unsubs.mine();unsubs.mine=null}watchAll()}else{unwatchAll();watchMine()}
+    ready.auth=true;
+    if(isStaff()&&unsubs.mine){unsubs.mine();unsubs.mine=null}
+    resubscribe();
     soft();
   });
 }
@@ -511,7 +558,7 @@ function vScreen(){
   if(showDraw){const p=prize(d.prize)||{},list=shown().filter(w=>w.prize===d.prize);
     ov=`<div class="pj-draw"><section class="stage" data-stage></section><aside><h3>${esc(p.name)}・${esc(p.reward)}</h3><p>得獎名單 ${list.length} / ${p.count}</p>${list.length?`<ol class="pj-list">${list.map(w=>{const e=emp(w.id)||{};return `<li>${esc(e.dept)}・<b>${esc(e.name)}</b></li>`}).join('')}</ol>`:'<p>即將揭曉</p>'}</aside></div>`}
   const isScreenOnly=getRole()==='screen';
-  return `<div class="pj" data-act="fs"><img class="${fade}" src="${slideSrc(cur,'hd')}" alt="${esc(SLIDES[cur])}">${ov}<div class="pj-tools">${isScreenOnly?'<button class="btn ghost sm" data-act="logout">登出大螢幕</button>':'<a class="btn ghost sm" href="#admin">回後台</a>'}</div><div class="pj-hint">點一下畫面可進入全螢幕・簡報由後台控制</div></div>`;
+  return `<div class="pj" data-act="fs"><img class="${fade}" src="${slideSrc(cur,'hd')}" alt="${esc(SLIDES[cur])}">${ov}${conn!=='live'?connPill():''}<div class="pj-tools">${isScreenOnly?'<button class="btn ghost sm" data-act="logout">登出大螢幕</button>':'<a class="btn ghost sm" href="#admin">回後台</a>'}</div><div class="pj-hint">點一下畫面可進入全螢幕・簡報由後台控制</div></div>`;
 }
 let preloaded=false;
 function preload(){if(preloaded)return;preloaded=true;SLIDES.forEach((_,i)=>{const im=new Image();im.src=slideSrc(i,'hd')})}
@@ -541,7 +588,7 @@ function vAdmin(){
     <section class="card"><h2>匯入員工名單</h2><p class="small muted" style="margin:0 0 10px">Excel 或 CSV，格式與「尾牙名單和桌次安排.xls」相同即可：部門名稱、員工編號、員工姓名、桌次、職稱、備註（報到後會顯示給本人）。第 1 桌會自動設為已報到。可另加一欄「參加抽獎」，填「否」代表不參加。</p><input type="file" id="file" accept=".xlsx,.xls,.csv">${rosterMissing&&!importRows?'<p class="alert" style="margin:10px 0 0">尚未匯入名單，員工目前無法報到。請先匯入「尾牙名單和桌次安排.xls」。</p>':''}${importRows?`<p>讀到 <b class="gold">${importRows.length}</b> 位員工。匯入後會清空目前的報到與中獎紀錄。</p><div class="row"><button class="btn" data-act="doImport">確認匯入</button><button class="btn ghost" data-act="cancelImport">取消</button></div>`:''}<p class="msg err">${esc(dmsg)}</p></section></div>
     <section class="card" style="margin-top:14px"><h2>匯出</h2><p class="small muted" style="margin:0 0 10px">下載 Excel 檔，方便核對報到與發放獎項。</p><div class="row"><button class="btn" data-act="xls" data-k="ck">下載報到名單</button><button class="btn" data-act="xls" data-k="win">下載中獎名單</button><button class="btn ghost" data-act="exp" data-k="win">複製中獎名單</button></div>${exportText?`<textarea readonly style="margin-top:10px" aria-label="匯出內容">${esc(exportText)}</textarea>`:''}</section>`;
   }
-  return `<div class="adm"><div class="head" style="padding-top:10px"><h1 style="font-size:28px">人資後台</h1><div class="row"><button class="btn ghost sm" data-act="logout">登出</button></div></div><nav class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="${admTab===k?'on':''}" aria-selected="${admTab===k}" data-act="atab" data-k="${k}">${l}</button>`).join('')}</nav>${body}</div>`;
+  return `<div class="adm"><div class="head" style="padding-top:10px"><h1 style="font-size:28px">人資後台</h1><div class="row">${connPill()}<button class="btn ghost sm" data-act="logout">登出</button></div></div><nav class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="${admTab===k?'on':''}" aria-selected="${admTab===k}" data-act="atab" data-k="${k}">${l}</button>`).join('')}</nav>${body}</div>`;
 }
 let openDepts=new Set();
 function ckRow(e){return `<tr><td>${esc(e.id)}</td><td>${esc(e.name)}</td><td>${esc(e.dept)}</td><td>${esc(e.table)}</td><td><button class="btn ghost sm" data-act="elig" data-id="${esc(e.id)}" title="點一下切換">${e.eligible?'參加':'<span class="muted">不參加</span>'}</button></td><td>${S.checkins[e.id]?`<span class="ok">✓ ${isAuto(e)?'免報到':hm(S.checkins[e.id])}</span>`:`<button class="btn ghost sm" data-act="manual" data-id="${esc(e.id)}">人工補登</button>`}</td></tr>`}
