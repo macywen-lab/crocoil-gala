@@ -84,7 +84,7 @@ label>input,label>select{margin-top:4px}
 .pin .tabs{margin:0}
 .pin .now-sl{margin-top:12px}
 @media(max-height:620px){.pin .now-sl img{max-height:34vh;object-fit:contain}}
-.tabs button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--mute);cursor:pointer;font-size:15px}
+.tabs button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--mute);cursor:pointer;font-size:clamp(13px,3.7vw,16px);white-space:nowrap;padding:0 2px}
 .tabs button.on{background:linear-gradient(#e7c676,#c99a3e);color:#4a0811;font-weight:700}
 .now-sl{padding:12px}
 .now-sl img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000}
@@ -169,19 +169,35 @@ label>input,label>select{margin-top:4px}
 .pj>img{width:100vw;height:100vh;object-fit:contain;display:block}
 .pj>img.fade{animation:fadein .5s ease}
 @keyframes fadein{from{opacity:0}}
-.pj-draw{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:3vw;align-items:center;padding:3vh 4vw 2vh;background:radial-gradient(80% 80% at 35% 55%,#6e0d1a,#1e0207)}
+.pj-draw{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:3vw;align-items:center;padding:3vh 4vw 2vh;background:#a50f25 url(slides/draw-bg.jpg) center/cover no-repeat}
+.pj-draw .pj-head b,.pj-draw .pj-head span,.pj-draw aside h3,.pj-draw aside p,.pj-draw .st-cap{text-shadow:0 2px 10px rgba(60,0,8,.75)}
+.pj-draw aside p{color:#fff3dc!important}
 .pj-head{grid-column:1/-1;text-align:center;border-bottom:1px solid var(--line);padding-bottom:1.5vh}
 .pj-head b{display:block;font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(44px,6vw,120px);line-height:1.1;color:var(--gold2)}
 .pj-head span{font-size:clamp(24px,2.8vw,56px);color:var(--ink)}
 .pj-draw .st-prize{display:none}
 .pj-draw .stage{padding:0}
-.pj-draw .stage .env{--w:min(26vh,20vw);margin-top:calc(var(--w)*.74)}
+.pj-draw .stage{--w:min(72vh,43vw);position:relative}
+.pj-draw .stage .env{--w:inherit}
+.pj-draw .land-cap{position:absolute;left:0;right:0;top:calc(var(--w)*.06);margin:0}
+/* 橫式信封：寬 W、高 0.52W，信箋往上抽出一半，姓名放大 */
+.env.land{width:var(--w);height:calc(var(--w)*.52);margin:calc(var(--w)*.34) auto 0}
+.env.land .letter{left:5%;right:5%;top:7%;height:86%;justify-content:flex-start;padding-top:calc(var(--w)*.035);gap:calc(var(--w)*.006)}
+.env.land .letter small{font-size:calc(var(--w)*.03)}
+.env.land .letter b{font-size:calc(var(--w)*.125);line-height:1.1}
+.env.land .letter span{font-size:calc(var(--w)*.034)}
+.env.land .env-front{clip-path:polygon(0 30%,50% 64%,100% 30%,100% 100%,0 100%);background:linear-gradient(transparent 86%,rgba(217,178,95,.6) 86% 88%,transparent 88%),linear-gradient(165deg,#d81c39,#a10f26)}
+.env.land .flap{height:64%}
+.env.land .seal{top:64%;width:calc(var(--w)*.12);font-size:calc(var(--w)*.06)}
+.env.land.open .letter{transform:translateY(-58%)}
+.env.land.shake{animation-name:shake2}
+@keyframes shake2{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.4deg) translateY(-3px)}75%{transform:rotate(1.4deg)}}
 .pj-draw .st-cap{font-size:clamp(26px,3.2vw,64px);margin-top:2.5vh}
 .pj-draw .tick{font-size:clamp(36px,4.2vw,80px)}
 .pj-draw aside h3{font-size:clamp(26px,2.6vw,50px);color:var(--gold2)}
 .pj-draw aside p{color:var(--mute);margin:.6vh 0 1.6vh;font-size:clamp(18px,1.8vw,34px)}
-.pj-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8vh .8vw}
-.pj-list li{padding:1vh 1vw;border-radius:12px;background:rgba(255,232,190,.1);border:1px solid var(--line);font-size:clamp(20px,2.1vw,40px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pj-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8vh .8vw}
+.pj-list li{padding:1.1vh 1vw;border-radius:12px;background:rgba(70,0,12,.55);border:1px solid rgba(242,220,158,.55);text-align:center;font-family:'Noto Serif TC',serif;font-size:clamp(22px,2.5vw,48px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pj-tools{position:absolute;top:10px;right:10px;display:flex;gap:8px;opacity:0;transition:opacity .3s}
 .pj:hover .pj-tools{opacity:1}
 .pj-hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 14px;border-radius:99px;font-size:13px;color:var(--mute);animation:hide 0s 6s forwards}
@@ -468,18 +484,20 @@ const CORNER='<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-
 /* ========== 紅包舞台 ========== */
 function envHTML(w,cls){return `<div class="env ${cls||''}"><div class="env-back"></div><div class="letter">${w?`<small>恭喜</small><b>${esc(w.name)}</b><span>${esc(w.dept)}</span>`:''}</div><div class="env-front"></div><div class="flap"></div><div class="seal">賀</div></div>`}
 function mountStage(box){
-  const d=S.draw,ph=phase();
-  if(ph==='idle'){box.innerHTML=`<p class="st-prize">&nbsp;</p>${envHTML(null,'')}<p class="st-cap"><small>等待抽獎開始，請留意主持人</small></p>`;return}
+  const d=S.draw,ph=phase(),land=!!box.closest('.pj-draw');   // 大螢幕用橫式信封
+  const L=land?' land':'';
+  if(ph==='idle'){box.innerHTML=`<p class="st-prize">&nbsp;</p>${envHTML(null,L)}<p class="st-cap"><small>等待抽獎開始，請留意主持人</small></p>`;return}
   const p=prize(d.prize)||{name:'獎項',reward:''},w=emp(d.id)||{name:'—',dept:''};
   const head=`<p class="st-prize"><b>${esc(p.name)}</b><span>${esc(p.reward)}</span></p>`;
   if(ph==='shake'){
-    box.innerHTML=head+envHTML(null,'shake'+(d.tier==='big'?' hard':''))+`<p class="st-cap"><span class="tick" data-tick>　</span><small>${d.tier==='big'?'大獎抽出中，屏息以待':'抽獎中'}…</small></p>`;
+    box.innerHTML=head+envHTML(null,'shake'+L)+`<p class="st-cap${land?' land-cap':''}"><span class="tick" data-tick>　</span><small>抽獎中…</small></p>`;
     const t=box.querySelector('[data-tick]');const names=S.employees.filter(e=>e.eligible).map(e=>e.name);
     if(names.length)every(()=>{t.textContent=names[Math.random()*names.length|0]},90);
     return;
   }
   const opening=ph==='open'&&Date.now()-drawStart(d)-(DUR[d.tier]-OPEN_BEFORE)<350;
-  box.innerHTML=head+envHTML(w,opening?'':'open instant')+`<p class="st-cap">${ph==='done'?`恭喜 <b class="gold">${esc(w.dept)}・${esc(w.name)}</b>`:'<small>揭曉中…</small>'}</p>`;
+  const cap=land?'':`<p class="st-cap">${ph==='done'?`恭喜 <b class="gold">${esc(w.dept)}・${esc(w.name)}</b>`:'<small>揭曉中…</small>'}</p>`;
+  box.innerHTML=head+envHTML(w,(opening?'':'open instant')+L)+cap;
   if(opening){const e=box.querySelector('.env');requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('open')))}
 }
 function confetti(){
@@ -558,13 +576,13 @@ function vMe(){
   if(meTab==='agenda')tab=agendaHTML();
   else if(meTab==='draw')tab=`<div class="card"><div class="stage" data-stage></div></div><div class="card" style="margin-top:12px">${mine.length?mine.map(w=>`<p style="margin:0" class="gold"><b>你已抽中 ${esc(prize(w.prize)?.name)}（${esc(prize(w.prize)?.reward)}）</b></p>`).join('')+`<p class="small muted" style="margin:4px 0 0">請至舞台前方領獎，並出示此畫面。</p>`:`<p style="margin:0">尚未抽中，好運還在後頭！</p><p class="small muted" style="margin:4px 0 0">中過獎的同仁不會重複中獎，抽獎開始時這裡會即時播放。</p>`}</div>`;
   else if(meTab==='res')tab=resultsHTML(me);
-  else tab=`<div class="card" style="text-align:center;padding:30px 20px"><h2 style="font-size:26px;color:var(--gold2)">尾牙喝酒登記</h2><p class="muted" style="margin:10px 0 20px">有喝酒的同仁請點下方按鈕填寫登記</p><a class="btn" style="width:100%;min-height:56px;font-size:18px" href="${DRINK_URL}" target="_blank" rel="noopener">開啟喝酒登記</a><p class="serif gold" style="margin:22px 0 0;font-size:18px">安全第一・喝酒不開車</p></div>`;
+  else tab=`<div class="card" style="text-align:center;padding:30px 20px"><h2 style="font-size:26px;color:var(--gold2)">尾牙喝酒登記</h2><p class="muted" style="margin:10px 0 20px;font-size:clamp(13px,3.7vw,16px)">有喝酒的同仁請點下方按鈕填寫登記</p><a class="btn" style="width:100%;min-height:56px;font-size:18px" href="${DRINK_URL}" target="_blank" rel="noopener">開啟喝酒登記</a><p class="serif gold" style="margin:22px 0 0;font-size:18px">安全第一・喝酒不開車</p></div>`;
   let win='';
   if(ph==='done'&&d.id===me&&!isCeleb(d.at)){const p=prize(d.prize)||{};win=`<div class="win" role="dialog" aria-label="中獎通知"><div class="card"><p class="muted" style="margin:0">${esc(e.name)}，恭喜你</p><h2>抽中 ${esc(p.name)}</h2><p class="gold serif" style="font-size:22px;margin:0 0 14px">${esc(p.reward)}</p><p style="margin:0 0 18px">請至舞台前方領獎，並出示此畫面</p><button class="btn" style="width:100%" data-act="closeWin">我知道了</button></div></div>`;if(!fxSeen.has('me'+d.at)){fxSeen.add('me'+d.at);later(confetti,30)}}
   const zoom=zoomI!==null?`<div class="zoom" data-act="unzoom"><div style="text-align:center"><img src="${slideSrc(zoomI,'hd')}" alt="${esc(SLIDES[zoomI])}"><br><button class="btn ghost">關閉</button></div></div>`:'';
   const ctl='';
   const hello=justIn===e.id?`<div class="hello"><div><span class="small muted">${justInDup?'你已完成報到，歡迎回來':'報到成功，歡迎蒞臨'}</span><br>你的座位 <b>${tableTxt(e.table)}</b>${e.note?`<p class="note" style="margin-top:8px">${esc(e.note)}</p>`:''}</div></div>`:'';
-  return `<div class="wrap"><div class="head" style="padding-top:18px"><div><p class="muted small" style="margin:0">${esc(EVENT.title)}</p><h1 style="font-size:28px;margin-top:4px">${esc(e.name)}，歡迎你</h1><p class="muted" style="margin:2px 0 0">${esc(e.dept)}・工號 ${esc(e.id)}</p></div><div class="chip"><span>座位</span><b style="${/^\d+$/.test(e.table)?'':'font-size:20px'}">${esc(e.table)}</b><span>桌</span></div></div>${hello}${justIn===e.id?'':noteHTML(e)}${(()=>{const m=S.employees.filter(x=>x.table===e.table&&x.id!==e.id),zone=!/^\d+$/.test(e.table);return m.length?`<details class="mates"><summary>${tableTxt(e.table)}・${zone?'同區':'同桌'}同仁 ${m.length} 位</summary><ul>${m.map(x=>`<li>${esc(x.name)}<small>${esc(x.dept)}</small></li>`).join('')}</ul></details>`:''})()}
+  return `<div class="wrap"><div class="head" style="padding-top:18px"><div><p class="muted small" style="margin:0">${esc(EVENT.title)}</p><h1 style="font-size:clamp(22px,6.4vw,28px);margin-top:4px;white-space:nowrap">${esc(e.name)}，歡迎你</h1><p class="muted" style="margin:2px 0 0">${esc(e.dept)}・工號 ${esc(e.id)}</p></div><div class="chip"><span>座位</span><b style="${/^\d+$/.test(e.table)?'':'font-size:20px'}">${esc(e.table)}</b><span>桌</span></div></div>${hello}${justIn===e.id?'':noteHTML(e)}${(()=>{const m=S.employees.filter(x=>x.table===e.table&&x.id!==e.id),zone=!/^\d+$/.test(e.table);return m.length?`<details class="mates"><summary>${tableTxt(e.table)}・${zone?'同區':'同桌'}同仁 ${m.length} 位</summary><ul>${m.map(x=>`<li>${esc(x.name)}<small>${esc(x.dept)}</small></li>`).join('')}</ul></details>`:''})()}
   <div class="pin"><nav class="tabs" role="tablist">${[['agenda','行程'],['draw','抽獎'],['res','結果'],['drink','喝酒登記']].map(([k,l])=>`<button role="tab" class="${meTab===k?'on':''}" aria-selected="${meTab===k}" data-act="mtab" data-k="${k}">${l}</button>`).join('')}</nav>${meTab==='agenda'?nowCard():''}</div><div style="margin-top:14px">${tab}</div>
   <p class="small muted" style="text-align:center;margin-top:22px">${esc(EVENT.when)}・${esc(EVENT.where)}</p></div>${ctl}${win}${zoom}`;
 }
@@ -577,7 +595,7 @@ function vScreen(){
   if(d&&ph==='done'&&!fxSeen.has(d.at)){fxSeen.add(d.at);if(showDraw&&Date.now()-drawStart(d)-DUR[d.tier]<6000)later(confetti,30)}
   let ov='';
   if(showDraw){const p=prize(d.prize)||{},list=shown().filter(w=>w.prize===d.prize);
-    ov=`<div class="pj-draw"><header class="pj-head"><b>${esc(p.name)}</b><span>${esc(p.reward)}</span></header><section class="stage" data-stage></section><aside><h3>得獎名單</h3><p>已開出 ${list.length} / ${p.count} 名</p>${list.length?`<ol class="pj-list">${list.map(w=>{const e=emp(w.id)||{};return `<li>${esc(e.dept)}・<b>${esc(e.name)}</b></li>`}).join('')}</ol>`:'<p>即將揭曉</p>'}</aside></div>`}
+    ov=`<div class="pj-draw"><header class="pj-head"><b>${esc(p.name)}</b><span>${esc(p.reward)}</span></header><section class="stage" data-stage></section><aside><h3>得獎名單</h3><p>已開出 ${list.length} / ${p.count} 名</p>${list.length?`<ol class="pj-list">${list.map(w=>{const e=emp(w.id)||{};return `<li><b>${esc(e.name)}</b></li>`}).join('')}</ol>`:'<p>即將揭曉</p>'}</aside></div>`}
   const isScreenOnly=getRole()==='screen';
   return `<div class="pj" data-act="fs"><img class="${fade}" src="${slideSrc(cur,'hd')}" alt="${esc(SLIDES[cur])}">${ov}${conn!=='live'?connPill():''}<div class="pj-tools">${isScreenOnly?'<button class="btn ghost sm" data-act="logout">登出大螢幕</button>':'<a class="btn ghost sm" href="#admin">回後台</a>'}</div><div class="pj-hint">點一下畫面可進入全螢幕・簡報由後台控制</div></div>`;
 }
