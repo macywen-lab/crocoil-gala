@@ -42,7 +42,7 @@ label>input,label>select{margin-top:4px}
 <style>
 .hero{text-align:center;padding:30px 0 18px}
 .hero{text-align:center}
-.hero h1{font-size:clamp(17px,calc((100vw - 44px) / 13.6),40px);color:var(--gold2);margin:0 0 12px;line-height:1.35;text-align:center}
+.hero h1{font-size:min(38px,max(17px,calc((min(100vw,520px) - 48px) / 13.8)));display:flex;flex-direction:column;align-items:center;color:var(--gold2);margin:0 0 12px;line-height:1.35;text-align:center}
 .hero h1 span{display:block;white-space:nowrap}
 .hero p{margin:0;color:var(--mute);font-size:clamp(13px,calc((100vw - 44px) / 21),17px)}
 .hero p span{display:block;white-space:nowrap}
@@ -192,6 +192,8 @@ label>input,label>select{margin-top:4px}
 .dept{border-bottom:1px solid var(--line)}.dept summary{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px;cursor:pointer;list-style:none}.dept summary::-webkit-details-marker{display:none}.dept summary b::before{content:'▸ ';color:var(--gold)}.dept[open] summary b::before{content:'▾ '}.dept table{margin:0 0 12px}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:3px 10px;border-radius:99px;white-space:nowrap}.pill.ok{color:var(--ok);background:rgba(168,220,176,.12)}.pill.warn{color:var(--warn);background:rgba(255,196,138,.14)}.pill.bad{color:#fff;background:#c0392b}
 .pj .pill{position:absolute;top:12px;left:12px;font-size:15px}
+.vidbox{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--gold);background:rgba(217,178,95,.08)}
+#vid{position:fixed;inset:0;z-index:80;background:#000;display:grid;place-items:center}#vid video{width:100vw;height:100vh;object-fit:contain;background:#000}#vid .btn{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);font-size:22px;min-height:60px}
 .tblgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}.tblgrid div{padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.22);text-align:center;font-size:13px}.tblgrid b{display:block;font-size:14px}.tblgrid span{color:var(--mute)}.tblgrid .full{background:rgba(168,220,176,.15)}.tblgrid .full span{color:var(--ok)}
 .big-n{font-family:"Noto Serif TC",serif;font-size:44px;color:var(--gold2);line-height:1}
 .bar{height:10px;border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden;margin:8px 0}
@@ -224,16 +226,20 @@ textarea{width:100%;min-height:120px;border-radius:10px;background:rgba(0,0,0,.2
 <script type="module">
 /* ========== 活動與簡報資料 ========== */
 const EVENT={company:'中台興化學工業股份有限公司',title:'2026年度暮年聯歡會',when:'2027.01.08（五）17:00',where:'龍湖宴會館 2F 翡翠廳'};
-const SLIDES=['開場・活動資訊','聯歡會程序','總經理致詞','服務年資獎（一年）','服務年資獎（二年）','服務年資獎（三年）','服務年資獎（十年）','服務年資獎（十五年）','服務年資獎（二十年）','服務年資獎（二十五年）','頒發工廠零職災獎金','多一小步年終回顧','尾牙晚宴','幸福獎','快樂獎','驚喜獎','福氣獎','啤酒快飲王','好運獎','財運獎','猜歌遊戲','鴻運獎','金運獎','頭獎','特獎','安全第一・喝酒不開車'];
+const SLIDES=['開場・活動資訊','暮年會程序','總經理致詞','服務年資獎（一年）','服務年資獎（二年）','服務年資獎（三年）','服務年資獎（十年）','服務年資獎（十五年）','服務年資獎（二十年）','服務年資獎（二十五年）','頒發工廠零職災獎金','尾牙晚宴','喝酒登記','多一小步年終回顧','幸福獎','快樂獎','財神爺來囉','驚喜獎','福氣獎','啤酒快飲王','喝酒登記','好運獎','財運獎','猜歌遊戲','尾牙晚宴','鴻運獎','金運獎','頭獎','特獎','安全第一・喝酒不開車'];
 // hd：大螢幕用 1920×1080；sm：手機與縮圖用 960×540
 const slideSrc=(i,q='sm')=>'slides/'+q+'/'+String(i+1).padStart(2,'0')+'.jpg';
 const MENU=[['吉祥如意盤','甘蔗雞・燻鮭魚・魚鮮・蟹肉棒'],['蒲燒魚米糕'],['麻油腰內肉'],['滿漢虎蹄鮑'],['蒜泥蝴蝶蝦'],['蟲草排骨湯'],['避風塘土魠魚'],['清蒸海上鮮'],['碧綠炒雙鮮'],['寶島水果盤']];
 const NUM=['壹','貳','參','肆','伍','陸','柒','捌','玖','拾','拾壹','拾貳'];
 const STAFF_EMAIL='staff@crocoil-gala.com';   // 工作人員帳號（大螢幕、後台共用，密碼 crocoil2027）
-const DRAW_FROM=13;        // 簡報第 14 頁（幸福獎）開始才開放抽獎（頁碼從 0 起算）
-const NO_DRAW=[17,20];     // 第 18 頁啤酒快飲王、第 21 頁猜歌遊戲：非抽獎頁
-const EXTRA_SLIDE=25;      // 第 26 頁：只有「新增獎項」可以在這頁抽
-const AUTO_TABLE='1';   // 第 1 桌免報到，系統直接視為已報到
+// 簡報頁碼從 0 起算。只有「獎項所在的簡報頁」才會解鎖開抽，其餘頁面一律鎖定
+const PRIZE_SLIDES={'幸福獎':14,'快樂獎':15,'驚喜獎':17,'福氣獎':18,'好運獎':21,'財運獎':22,'鴻運獎':25,'金運獎':26,'頭獎':27,'特獎':28};
+const EXTRA_SLIDE=29;      // 第 30 頁：只有「新增獎項」可以在這頁抽
+const SLIDES_VER=3;        // 簡報版本（換簡報時遞增，後台會自動更新獎項對應頁碼）
+const AUTO_TABLE='';       // 已取消第 1 桌免報到，所有人都要報到
+// 第 14 頁「多一小步年終回顧」可在大螢幕播放的影片
+const VIDEO_SLIDE=13;
+const VIDEOS=[{id:'v1',title:'2026 多一小步回顧',src:'videos/video1.mp4'},{id:'v2',title:'多一小步典範：感謝便利貼紙飛機版',src:'videos/video2.mp4'}];
 
 /* ========== Firebase 連線 ========== */
 import {initializeApp,getAuth,signInAnonymously,signInWithEmailAndPassword,signOut,onAuthStateChanged,setPersistence,browserSessionPersistence,initializeFirestore,memoryLocalCache,doc,collection,onSnapshot,getDoc,getDocFromServer,setDoc,updateDoc,writeBatch,runTransaction,serverTimestamp} from './vendor/firebase.js';
@@ -244,7 +250,7 @@ const auth=getAuth(app);
 const db=initializeFirestore(app,{localCache:memoryLocalCache(),experimentalForceLongPolling:true});
 const stateRef=doc(db,'gala','state'),rosterRef=doc(db,'gala','roster');
 const ckRef=id=>doc(db,'checkins',id);
-const DEFAULT_PRIZES=(()=>{const prizes=[['p1','幸福獎','高級細口電手沖壺',2,'small',13],['p2','幸福獎','高級微壓料理鍋',1,'small',13],['p3','幸福獎','高級電烤箱',1,'small',13],['p4','快樂獎','禮券 1,000 元',10,'small',14],['p5','驚喜獎','禮券 2,000 元',10,'small',15],['p6','福氣獎','禮券 2,000 元',10,'small',16],['p7','好運獎','現金 1,000 元',10,'small',18],['p8','財運獎','現金 1,000 元',10,'small',19],['p9','鴻運獎','現金 6,000 元',1,'big',21],['p10','金運獎','現金 8,000 元',1,'big',22],['p11','頭獎','現金 12,000 元',1,'big',23],['p12','特獎','現金 20,000 元',1,'big',24]].map(([id,name,reward,count,tier,slide])=>({id,name,reward,count,tier,slide}));;return prizes})();
+const DEFAULT_PRIZES=(()=>{const prizes=[['p1','幸福獎','高級細口電手沖壺',2,'small',14],['p2','幸福獎','高級微壓料理鍋',1,'small',14],['p3','幸福獎','高級電烤箱',1,'small',14],['p4','快樂獎','禮券 1,000 元',10,'small',15],['p5','驚喜獎','禮券 2,000 元',10,'small',17],['p6','福氣獎','禮券 2,000 元',10,'small',18],['p7','好運獎','現金 1,000 元',10,'small',21],['p8','財運獎','現金 1,000 元',10,'small',22],['p9','鴻運獎','現金 6,000 元',1,'big',25],['p10','金運獎','現金 8,000 元',1,'big',26],['p11','頭獎','現金 12,000 元',1,'big',27],['p12','特獎','現金 20,000 元',1,'big',28]].map(([id,name,reward,count,tier,slide])=>({id,name,reward,count,tier,slide}));;return prizes})();
 
 const ME_KEY='ttx-gala-me',CELEB_KEY='ttx-gala-celeb';
 const DUR={big:15000,small:5000},OPEN_BEFORE=1400;
@@ -254,7 +260,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const hm=t=>{if(!t)return '';const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const isAuto=e=>String(e.table)===AUTO_TABLE;
 // S：畫面用的資料（由 Firebase 即時更新）
-let S={employees:[],checkins:{},slide:0,maxSlide:0,prizes:[],winners:[],draw:null};
+let S={employees:[],checkins:{},slide:0,maxSlide:0,prizes:[],winners:[],draw:null,video:null};
 let ready={state:false,roster:false,auth:false},myLoaded=false,stateMissing=false,rosterMissing=false,netErr='';
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
 function getMe(){return ls(ME_KEY)||memMe}
@@ -282,6 +288,7 @@ let unsubs={};
 /* ===== 即時同步：斷線自動重連＋大螢幕/後台定時核對 ===== */
 let conn='connecting',lastSync=0,pendingSince=0;
 function applyState(v){
+  S.video=v.video||null;S.videoErr=v.videoErr||'';if(isStaff()&&(v.slidesVer||0)<SLIDES_VER)migrateSlides(v);
   S.slide=v.slide||0;S.maxSlide=v.maxSlide||0;S.prizes=v.prizes||[];S.winners=v.winners||[];S.draw=v.draw||null;
   noteDraw(S.draw);firstState=false;ready.state=true;
 }
@@ -347,8 +354,15 @@ function connPill(){
   if(stuck)return `<span class="pill warn">● 送出中…網路不穩，請稍候</span>`;
   return `<span class="pill bad">● 連線中斷，自動重新連線中</span>`;
 }
+// 換新版簡報後：依獎項名稱自動更新對應頁碼，簡報回到第 1 頁
+let migrating=false;
+async function migrateSlides(v){
+  if(migrating)return;migrating=true;
+  try{await updateDoc(stateRef,{slidesVer:SLIDES_VER,slide:0,maxSlide:0,video:null,prizes:(v.prizes||[]).map(p=>({...p,slide:p.added?EXTRA_SLIDE:(PRIZE_SLIDES[p.name]??-1)}))})}catch(e){console.warn(e)}
+  migrating=false;
+}
 async function initState(){
-  try{await runTransaction(db,async tx=>{const s=await tx.get(stateRef);if(!s.exists())tx.set(stateRef,{slide:0,maxSlide:0,prizes:DEFAULT_PRIZES,winners:[],draw:null})})}catch(e){console.warn(e)}
+  try{await runTransaction(db,async tx=>{const s=await tx.get(stateRef);if(!s.exists())tx.set(stateRef,{slide:0,maxSlide:0,prizes:DEFAULT_PRIZES,winners:[],draw:null,video:null,slidesVer:SLIDES_VER})})}catch(e){console.warn(e)}
 }
 async function boot(){
   try{await setPersistence(auth,browserSessionPersistence)}catch(e){}
@@ -374,7 +388,7 @@ function remainIn(p,winners){return p.count-winners.filter(w=>w.prize===p.id&&w.
 const remain=p=>remainIn(p,S.winners);
 async function goSlide(i){
   i=Math.max(0,Math.min(SLIDES.length-1,i));if(i===S.slide)return;
-  const patch={slide:i,maxSlide:Math.max(S.maxSlide,i)};if(S.draw&&!drawing()&&!S.draw.closed)patch['draw.closed']=true;
+  const patch={slide:i,maxSlide:Math.max(S.maxSlide,i)};if(S.video)patch.video=null;if(S.draw&&!drawing()&&!S.draw.closed)patch['draw.closed']=true;
   S.slide=i;S.maxSlide=patch.maxSlide;render();   // 先更新畫面，手感較即時
   await act(()=>updateDoc(stateRef,patch));
 }
@@ -383,23 +397,24 @@ async function doCheckin(id){
   if(!e)return {err:'名單中找不到這位同仁，請洽報到桌人員協助。'};
   let exists=false;
   try{exists=(await getDoc(ckRef(e.id))).exists()}catch(x){}
-  if(!exists){
-    try{await setDoc(ckRef(e.id),{at:serverTimestamp()})}
-    catch(x){try{exists=(await getDoc(ckRef(e.id))).exists()}catch(y){}if(!exists)return {err:'報到失敗，請確認網路後再試一次，或洽報到桌人員協助。'}}
-  }
+  if(exists)return {err:'此姓名已完成報到，無法重複報到。如需協助請洽人資報到桌。'};   // 不開放代為報到
+  try{await setDoc(ckRef(e.id),{at:serverTimestamp()})}
+  catch(x){try{exists=(await getDoc(ckRef(e.id))).exists()}catch(y){}return {err:exists?'此姓名已完成報到，無法重複報到。如需協助請洽人資報到桌。':'報到失敗，請確認網路後再試一次，或洽報到桌人員協助。'}}
   setMe(e.id);
   return {e,dup:exists};   // 已報到：直接進入個人頁，不重複計算
 }
 function lockMsg(){
-  if(S.slide<DRAW_FROM)return `目前在第 ${S.slide+1} 頁，簡報換到第 14 頁「幸福獎」後才會解鎖。`;
-  if(NO_DRAW.includes(S.slide))return `第 ${S.slide+1} 頁「${SLIDES[S.slide]}」不是抽獎頁，已鎖定。`;
-  if(S.slide===EXTRA_SLIDE&&!S.prizes.some(p=>p.added&&remain(p)>0))return '第 26 頁只開放抽「新增獎項」，目前沒有新增獎項（可在「獎項」分頁新增）。';
+  const t=`第 ${S.slide+1} 頁「${SLIDES[S.slide]}」`;
+  if(S.slide===EXTRA_SLIDE)return S.prizes.some(p=>p.added&&remain(p)>0)?'':'第 30 頁只開放抽「新增獎項」，目前沒有新增獎項（可在「獎項」分頁新增）。';
+  const here=S.prizes.filter(p=>p.slide===S.slide);
+  if(!here.length)return `${t}不是抽獎頁，已鎖定。`;
+  if(!here.some(p=>remain(p)>0))return `${t}的獎項已全部抽完，請換到下一頁。`;
   return '';
 }
 // 開抽：用交易確保同時兩台後台按下也不會重複抽
 async function startDraw(pid,forfeitAt){
   const lm=lockMsg();if(lm)return lm;
-  if(S.slide===EXTRA_SLIDE&&!prize(pid)?.added)return '第 26 頁只能抽「新增獎項」，請在選單中選擇新增的獎項。';
+  const pp=prize(pid);if(S.slide===EXTRA_SLIDE?!pp?.added:pp?.slide!==S.slide)return '只能抽目前這頁簡報的獎項，請在選單中重新選擇。';
   if(drawing()&&!forfeitAt)return '抽獎進行中，請等這一輪揭曉。';
   let out='';
   await runTransaction(db,async tx=>{
@@ -484,7 +499,7 @@ function vCheckin(){
   let body;
   if(ckPick){
     const e=emp(ckPick),at=ckPickAt;
-    body=`${stepsHTML(2)}<div class="card" style="text-align:center"><p class="muted" style="margin:0">${esc(e.dept)}${e.title?'・'+esc(e.title):''}</p><h2 style="font-size:34px;margin:6px 0 14px">${esc(e.name)}</h2><p class="muted small" style="margin:0">你的桌次</p><div class="tableno">${tableTxt(e.table)}</div>${noteHTML(e)}${at?`<p class="ok" style="margin:12px 0 0;font-weight:700">${isAuto(e)?'第 1 桌貴賓免報到，已視為報到':`已於 ${hm(at)} 完成報到`}</p><p class="small muted" style="margin:2px 0 0">按下方即可進入個人頁面，不會重複計算</p>`:''}<p class="msg err" role="alert">${esc(msg)}</p><button class="btn" style="width:100%;min-height:54px;font-size:18px" data-act="ckGo" ${busy||ckLoading?'disabled':''}>${ckLoading?'確認中…':busy?'報到中…':at?'進入個人頁面':'確認報到'}</button><button class="btn ghost" style="width:100%;margin-top:10px" data-act="ckBack">不是我，返回</button></div>`;
+    body=`${stepsHTML(2)}<div class="card" style="text-align:center"><p class="muted" style="margin:0">${esc(e.dept)}${e.title?'・'+esc(e.title):''}</p><h2 style="font-size:34px;margin:6px 0 14px">${esc(e.name)}</h2><p class="muted small" style="margin:0">你的桌次</p><div class="tableno">${tableTxt(e.table)}</div>${noteHTML(e)}${at?`<p class="alert" style="margin:12px 0 0;text-align:start">此姓名已於 ${hm(at)} 完成報到，無法在這支手機重複報到。<br>如果是你本人換了手機，請洽人資報到桌協助。</p>`:''}<p class="msg err" role="alert">${esc(msg)}</p>${at?'':`<button class="btn" style="width:100%;min-height:54px;font-size:18px" data-act="ckGo" ${busy||ckLoading?'disabled':''}>${ckLoading?'確認中…':busy?'報到中…':'確認報到'}</button>`}<button class="btn ghost" style="width:100%;margin-top:10px" data-act="ckBack">不是我，返回</button></div>`;
   }else if(ckDept){
     const list=S.employees.filter(e=>e.dept===ckDept);
     body=`${stepsHTML(1)}<div class="card"><div class="head"><h2 style="font-size:20px">${esc(ckDept)}</h2><button class="btn ghost sm" data-act="ckBack">返回選部門</button></div><p class="small muted" style="margin:4px 0 10px">請點選你的姓名</p><div class="names">${list.map(e=>`<button data-act="ckPick" data-id="${esc(e.id)}" ><b>${esc(e.name)}</b><span>${isAuto(e)?'免報到':esc(e.title||'')}</span></button>`).join('')}</div></div>`;
@@ -519,11 +534,11 @@ function menuHTML(){
   <footer>${esc(EVENT.where)}・敬請慢用</footer></article>`;
 }
 function prizeOptions(){
-  const avail=S.prizes.filter(p=>remain(p)>0);
-  if(selSlide!==S.slide){selSlide=S.slide;const onSlide=S.slide===EXTRA_SLIDE?avail.find(p=>p.added):avail.find(p=>p.slide===S.slide);if(onSlide)selPrize=onSlide.id}
-  if(S.slide===EXTRA_SLIDE){const ad=avail.filter(p=>p.added);if(!ad.some(p=>p.id===selPrize))selPrize=ad[0]?.id||selPrize}
-  if(!selPrize||!avail.some(p=>p.id===selPrize))selPrize=avail[0]?.id||null;
-  return S.prizes.map(p=>`<option value="${esc(p.id)}" ${p.id===selPrize?'selected':''} ${remain(p)<=0||(S.slide===EXTRA_SLIDE&&!p.added)?'disabled':''}>${esc(p.name)}｜${esc(p.reward)}｜剩 ${remain(p)} 名｜${p.tier==='big'?'大獎完整版':'小獎快速版'}</option>`).join('');
+  // 只開放「目前簡報頁」的獎項，其他獎項變灰不能選，避免抽錯
+  const ok=p=>remain(p)>0&&(S.slide===EXTRA_SLIDE?p.added:p.slide===S.slide);
+  const avail=S.prizes.filter(ok);
+  if(!avail.some(p=>p.id===selPrize))selPrize=avail[0]?.id||null;
+  return S.prizes.map(p=>`<option value="${esc(p.id)}" ${p.id===selPrize?'selected':''} ${ok(p)?'':'disabled'}>${esc(p.name)}｜${esc(p.reward)}｜剩 ${remain(p)} 名｜${p.tier==='big'?'大獎完整版':'小獎快速版'}</option>`).join('');
 }
 function vMe(){
   const me=getMe(),e=me&&emp(me);
@@ -543,7 +558,6 @@ function vMe(){
   const ctl='';
   const hello=justIn===e.id?`<div class="hello"><div><span class="small muted">${justInDup?'你已完成報到，歡迎回來':'報到成功，歡迎蒞臨'}</span><br>你的座位 <b>${tableTxt(e.table)}</b>${e.note?`<p class="note" style="margin-top:8px">${esc(e.note)}</p>`:''}</div></div>`:'';
   return `<div class="wrap"><div class="head" style="padding-top:18px"><div><p class="muted small" style="margin:0">${esc(EVENT.title)}</p><h1 style="font-size:28px;margin-top:4px">${esc(e.name)}，歡迎你</h1><p class="muted" style="margin:2px 0 0">${esc(e.dept)}・工號 ${esc(e.id)}</p></div><div class="chip"><span>座位</span><b style="${/^\d+$/.test(e.table)?'':'font-size:20px'}">${esc(e.table)}</b><span>桌</span></div></div>${hello}${justIn===e.id?'':noteHTML(e)}${(()=>{const m=S.employees.filter(x=>x.table===e.table&&x.id!==e.id),zone=!/^\d+$/.test(e.table);return m.length?`<details class="mates"><summary>${tableTxt(e.table)}・${zone?'同區':'同桌'}同仁 ${m.length} 位</summary><ul>${m.map(x=>`<li>${esc(x.name)}<small>${esc(x.dept)}</small></li>`).join('')}</ul></details>`:''})()}
-  <div class="swap"><span class="small muted">要幫同事報到嗎？</span><button class="btn ghost sm" data-act="meOut">登出，換人報到</button></div>
   <div class="pin"><nav class="tabs" role="tablist">${[['agenda','行程'],['draw','抽獎'],['res','結果'],['menu','菜單']].map(([k,l])=>`<button role="tab" class="${meTab===k?'on':''}" aria-selected="${meTab===k}" data-act="mtab" data-k="${k}">${l}</button>`).join('')}</nav>${meTab==='agenda'?nowCard():''}</div><div style="margin-top:14px">${tab}</div>
   <p class="small muted" style="text-align:center;margin-top:22px">${esc(EVENT.when)}・${esc(EVENT.where)}</p></div>${ctl}${win}${zoom}`;
 }
@@ -570,19 +584,19 @@ function vAdmin(){
   if(admTab==='ctl'){
     const cur=S.slide,d=S.draw,ph=phase(),last=d&&emp(d.id),lp=d&&prize(d.prize);
     const pz=S.prizes.filter(p=>p.slide===cur);
-    body=`<div class="grid2"><section class="card"><h2>簡報控制</h2><img class="cur-sl" src="${slideSrc(cur,'hd')}" alt="${esc(SLIDES[cur])}"><p style="margin:8px 0"><b>第 ${cur+1} / ${SLIDES.length} 頁</b>　${esc(SLIDES[cur])}</p><div class="row"><button class="btn ghost" data-act="prev" ${cur>0?'':'disabled'}>上一頁</button><button class="btn" data-act="next" style="flex:1" ${cur<SLIDES.length-1?'':'disabled'}>下一頁：${esc(SLIDES[cur+1]||'已是最後一頁')}</button></div><p class="small muted" style="margin:8px 0 0">鍵盤 ← → 也能換頁。換頁時，大螢幕與員工手機的「行程」會同步更新。</p></section>
-    <section class="card"><h2>抽獎</h2>${pz.length?`<p class="small gold" style="margin:0 0 6px">目前投影的是「${esc(pz[0].name)}」頁，已自動選好獎項</p>`:''}<label>選擇獎項<select id="pz1">${prizeOptions()}</select></label><p class="small muted">抽獎池：<b class="gold">${pool().length}</b> 人（已報到、可參加抽獎、尚未中獎）</p><button class="btn" style="width:100%;min-height:56px;font-size:19px" data-act="draw" data-sel="pz1" ${drawing()||lockMsg()?'disabled':''}>${lockMsg()?LOCK+' 開抽（已鎖定）':drawing()?'抽獎進行中…':'開抽'}</button>${lockMsg()?`<p class="small muted" style="margin:6px 0 0">${esc(lockMsg())}</p>`:S.slide===EXTRA_SLIDE?'<p class="small gold" style="margin:6px 0 0">第 26 頁：只能抽新增的獎項</p>':''}<p class="msg err">${esc(dmsg)}</p>
+    body=`<div class="grid2"><section class="card"><h2>簡報控制</h2><img class="cur-sl" src="${slideSrc(cur,'hd')}" alt="${esc(SLIDES[cur])}"><p style="margin:8px 0"><b>第 ${cur+1} / ${SLIDES.length} 頁</b>　${esc(SLIDES[cur])}</p><div class="row"><button class="btn ghost" data-act="prev" ${cur>0?'':'disabled'}>上一頁</button><button class="btn" data-act="next" style="flex:1" ${cur<SLIDES.length-1?'':'disabled'}>下一頁：${esc(SLIDES[cur+1]||'已是最後一頁')}</button></div><p class="small muted" style="margin:8px 0 0">鍵盤 ← → 也能換頁。換頁時，大螢幕與員工手機的「行程」會同步更新。</p>${cur===VIDEO_SLIDE?`<div class="vidbox"><b class="gold">大螢幕影片</b>${VIDEOS.map(v=>`<div class="row" style="justify-content:space-between"><span>${esc(v.title)}${S.video&&S.video.id===v.id?' <span class="badge">播放中</span>':''}</span><button class="btn sm" data-act="playVideo" data-id="${v.id}" ${S.video?'disabled':''}>播放</button></div>`).join('')}${S.video?`<button class="btn ghost sm" data-act="stopVideo">停止播放，回到簡報</button>`:''}${S.videoErr?`<p class="small warn" style="margin:0">${esc(S.videoErr)}</p>`:''}<p class="small muted" style="margin:0">影片播完會自動回到簡報。大螢幕電腦需先在畫面上點一下（進入全螢幕），瀏覽器才允許自動播放聲音。</p></div>`:''}</section>
+    <section class="card"><h2>抽獎</h2>${pz.length?`<p class="small gold" style="margin:0 0 6px">目前投影的是「${esc(pz[0].name)}」頁，已自動選好獎項</p>`:''}<label>選擇獎項<select id="pz1">${prizeOptions()}</select></label><p class="small muted">抽獎池：<b class="gold">${pool().length}</b> 人（已報到、可參加抽獎、尚未中獎）</p><button class="btn" style="width:100%;min-height:56px;font-size:19px" data-act="draw" data-sel="pz1" ${drawing()||lockMsg()?'disabled':''}>${lockMsg()?LOCK+' 開抽（已鎖定）':drawing()?'抽獎進行中…':'開抽'}</button>${lockMsg()?`<p class="small muted" style="margin:6px 0 0">${esc(lockMsg())}</p>`:S.slide===EXTRA_SLIDE?'<p class="small gold" style="margin:6px 0 0">第 30 頁：只能抽新增的獎項</p>':''}<p class="msg err">${esc(dmsg)}</p>
     ${d?`<div class="card" style="background:rgba(0,0,0,.2)"><p class="small muted" style="margin:0">${ph==='done'?'本輪結果':'本輪抽獎中（畫面揭曉前請勿宣布）'}</p><p style="margin:4px 0 8px"><b class="gold">${esc(lp?.name)}</b> ${esc(lp?.reward)}　${esc(last?.dept)}・<b>${esc(last?.name)}</b>（${esc(last?.id)}）</p>${ph==='done'?`<div class="row"><button class="btn ghost sm" data-act="redraw">中獎者不在場，重抽</button>${d.closed?'<span class="small muted">大螢幕已回到簡報</span>':'<button class="btn ghost sm" data-act="closeDraw">大螢幕回到簡報</button>'}</div>`:''}</div>`:''}</section></div>
     <section class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">全部簡報頁</h2><a class="btn ghost sm" href="#screen">預覽大螢幕</a></div><div class="thumbs">${SLIDES.map((t,i)=>`<button class="${i===cur?'on':''}" data-act="go" data-i="${i}" title="${esc(t)}"><img src="${slideSrc(i)}" alt="${esc(t)}" loading="lazy"><span>${i+1}</span></button>`).join('')}</div></section>
-    <section class="card" style="margin-top:14px;border-color:var(--warn)"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0;color:var(--warn)">全部重置</h2><p class="small muted" style="margin:2px 0 0">清除所有報到紀錄（第 1 桌仍維持免報到）、抽獎結果，簡報回到第 1 頁，員工手機的行程也一起重置。員工名單與獎項設定會保留。</p></div>${allArm?`<div class="row"><button class="btn" style="background:var(--warn);border-color:var(--warn)" data-act="resetAll">確定重置（無法復原）</button><button class="btn ghost" data-act="resetAllCancel">取消</button></div>`:`<button class="btn ghost" style="color:var(--warn);border-color:var(--warn)" data-act="resetAll">全部重置</button>`}</div>${allDone?'<p class="small ok" style="margin:8px 0 0">已全部重置完成</p>':''}</section>`;
+    <section class="card" style="margin-top:14px;border-color:var(--warn)"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0;color:var(--warn)">全部重置</h2><p class="small muted" style="margin:2px 0 0">清除所有報到紀錄、抽獎結果，簡報回到第 1 頁，員工手機的行程也一起重置。員工名單與獎項設定會保留。</p></div>${allArm?`<div class="row"><button class="btn" style="background:var(--warn);border-color:var(--warn)" data-act="resetAll">確定重置（無法復原）</button><button class="btn ghost" data-act="resetAllCancel">取消</button></div>`:`<button class="btn ghost" style="color:var(--warn);border-color:var(--warn)" data-act="resetAll">全部重置</button>`}</div>${allDone?'<p class="small ok" style="margin:8px 0 0">已全部重置完成</p>':''}</section>`;
   }else if(admTab==='ck'){
     const n=Object.keys(S.checkins).length,m=S.employees.length;
     const depts=[...new Set(S.employees.map(e=>e.dept))];
-    body=`<div class="grid2"><section class="card"><h2>報到進度</h2><div class="big-n">${n}<span class="muted" style="font-size:20px"> / ${m} 人</span></div><div class="bar"><i style="width:${m?Math.round(n/m*100):0}%"></i></div><p class="small muted" style="margin:0">第 1 桌 ${S.employees.filter(isAuto).length} 位免報到，已計入</p></section>
+    body=`<div class="grid2"><section class="card"><h2>報到進度</h2><div class="big-n">${n}<span class="muted" style="font-size:20px"> / ${m} 人</span></div><div class="bar"><i style="width:${m?Math.round(n/m*100):0}%"></i></div></section>
     <section class="card"><h2>最近報到</h2>${(()=>{const l=Object.entries(S.checkins).filter(([id])=>!isAuto(emp(id)||{})).sort((a,b)=>b[1]-a[1]).slice(0,10);return l.length?`<ul style="list-style:none;padding:0;margin:0;display:grid;gap:4px;font-size:14px">${l.map(([id,t])=>{const e=emp(id)||{};return `<li><span class="muted">${hm(t)}</span>　${esc(e.name)}　<span class="muted small">${esc(e.dept)}・${tableTxt(e.table||'')}</span></li>`}).join('')}</ul>`:'<p class="muted">尚無報到</p>'})()}</section></div>
     <section class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">名單</h2><input id="q" type="search" placeholder="搜尋工號、姓名、部門（直接列出）" value="${esc(q)}" style="max-width:280px"></div><div id="ckList" style="margin-top:8px">${ckList()}</div></section>`;
   }else if(admTab==='pz'){
-    body=`<section class="card"><h2>獎項設定</h2><p class="small muted" style="margin:0 0 8px">依簡報內容建立，共 ${S.prizes.reduce((a,p)=>a+Number(p.count||0),0)} 名。大獎紅包動畫約 15 秒、小獎約 5 秒；「簡報頁」用來在換到該頁時自動選好獎項。</p><table class="stack"><thead><tr><th>名稱</th><th>內容</th><th>名額</th><th>類型</th><th>簡報頁</th><th>已抽</th><th></th></tr></thead><tbody>${S.prizes.map(p=>{const used=p.count-remain(p);return `<tr><td><input data-p="${esc(p.id)}" data-f="name" value="${esc(p.name)}" aria-label="名稱">${p.added?'<span class="badge" style="margin:4px 0 0">新增・第 26 頁抽</span>':''}</td><td><input data-p="${esc(p.id)}" data-f="reward" value="${esc(p.reward)}" aria-label="內容"></td><td><input data-p="${esc(p.id)}" data-f="count" type="number" min="${used||1}" value="${p.count}" style="width:76px" aria-label="名額"></td><td><select data-p="${esc(p.id)}" data-f="tier" aria-label="類型"><option value="big" ${p.tier==='big'?'selected':''}>大獎</option><option value="small" ${p.tier==='small'?'selected':''}>小獎</option></select></td><td><select data-p="${esc(p.id)}" data-f="slide" aria-label="簡報頁"><option value="-1">不指定</option>${SLIDES.map((t,i)=>`<option value="${i}" ${p.slide===i?'selected':''}>${i+1}. ${esc(t)}</option>`).join('')}</select></td><td>${used}</td><td>${used?'':`<button class="btn ghost sm" data-act="delPrize" data-id="${esc(p.id)}">刪除</button>`}</td></tr>`}).join('')}</tbody></table><button class="btn ghost" style="margin-top:12px" data-act="addPrize">＋ 新增獎項</button><p class="small muted" style="margin:6px 0 0">新增的獎項在簡報第 26 頁開抽；第 18 頁（啤酒快飲王）、第 21 頁（猜歌遊戲）與第 14 頁以前都會鎖定開抽。</p></section>`;
+    body=`<section class="card"><h2>獎項設定</h2><p class="small muted" style="margin:0 0 8px">依簡報內容建立，共 ${S.prizes.reduce((a,p)=>a+Number(p.count||0),0)} 名。大獎紅包動畫約 15 秒、小獎約 5 秒；「簡報頁」用來在換到該頁時自動選好獎項。</p><table class="stack"><thead><tr><th>名稱</th><th>內容</th><th>名額</th><th>類型</th><th>簡報頁</th><th>已抽</th><th></th></tr></thead><tbody>${S.prizes.map(p=>{const used=p.count-remain(p);return `<tr><td><input data-p="${esc(p.id)}" data-f="name" value="${esc(p.name)}" aria-label="名稱">${p.added?'<span class="badge" style="margin:4px 0 0">新增・第 30 頁抽</span>':''}</td><td><input data-p="${esc(p.id)}" data-f="reward" value="${esc(p.reward)}" aria-label="內容"></td><td><input data-p="${esc(p.id)}" data-f="count" type="number" min="${used||1}" value="${p.count}" style="width:76px" aria-label="名額"></td><td><select data-p="${esc(p.id)}" data-f="tier" aria-label="類型"><option value="big" ${p.tier==='big'?'selected':''}>大獎</option><option value="small" ${p.tier==='small'?'selected':''}>小獎</option></select></td><td><select data-p="${esc(p.id)}" data-f="slide" aria-label="簡報頁"><option value="-1">不指定</option>${SLIDES.map((t,i)=>`<option value="${i}" ${p.slide===i?'selected':''}>${i+1}. ${esc(t)}</option>`).join('')}</select></td><td>${used}</td><td>${used?'':`<button class="btn ghost sm" data-act="delPrize" data-id="${esc(p.id)}">刪除</button>`}</td></tr>`}).join('')}</tbody></table><button class="btn ghost" style="margin-top:12px" data-act="addPrize">＋ 新增獎項</button><p class="small muted" style="margin:6px 0 0">只有簡報翻到該獎項的頁面才能開抽，其他頁面一律鎖定；新增的獎項在第 30 頁開抽。</p></section>`;
   }else{
     body=`<div class="grid2"><section class="card"><h2>報到 QR Code</h2><p class="small muted" style="margin:0 0 10px">員工掃描後會開啟報到頁。可右鍵另存圖片，印在報到立牌上。</p><div class="qr" id="qr"></div><p class="small" style="margin:8px 0 0;word-break:break-all">${esc(location.href.split('#')[0])}</p></section>
     <section class="card"><h2>匯入員工名單</h2><p class="small muted" style="margin:0 0 10px">Excel 或 CSV，格式與「尾牙名單和桌次安排.xls」相同即可：部門名稱、員工編號、員工姓名、桌次、職稱、備註（報到後會顯示給本人）。第 1 桌會自動設為已報到。可另加一欄「參加抽獎」，填「否」代表不參加。</p><input type="file" id="file" accept=".xlsx,.xls,.csv">${rosterMissing&&!importRows?'<p class="alert" style="margin:10px 0 0">尚未匯入名單，員工目前無法報到。請先匯入「尾牙名單和桌次安排.xls」。</p>':''}${importRows?`<p>讀到 <b class="gold">${importRows.length}</b> 位員工。匯入後會清空目前的報到與中獎紀錄。</p><div class="row"><button class="btn" data-act="doImport">確認匯入</button><button class="btn ghost" data-act="cancelImport">取消</button></div>`:''}<p class="msg err">${esc(dmsg)}</p></section></div>
@@ -611,6 +625,25 @@ async function mountQR(){
 function loadScript(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function loadingHTML(t){return `<div class="wrap">${heroHTML()}<div class="card" style="text-align:center"><p style="margin:0">${esc(netErr||t||'載入中，請稍候…')}</p></div></div>`}
 
+/* ========== 大螢幕影片：獨立於畫面更新，避免播放中被重繪打斷 ========== */
+let vidKey='';
+function syncVideo(on){
+  const v=on&&S.video&&VIDEOS.find(x=>x.id===S.video.id);
+  const key=v?v.id+S.video.at:'';
+  if(key===vidKey)return;vidKey=key;
+  const old=document.getElementById('vid');if(old)old.remove();
+  if(!v)return;
+  const box=document.createElement('div');box.id='vid';
+  const el=document.createElement('video');el.src=v.src;el.playsInline=true;el.preload='auto';el.controls=false;
+  box.appendChild(el);document.body.appendChild(box);
+  const done=patch=>{if(vidKey===key)updateDoc(stateRef,{video:null,...patch}).catch(()=>{})};
+  el.addEventListener('ended',()=>done({}));   // 播完自動回到簡報
+  el.addEventListener('error',()=>done({videoErr:`影片「${v.title}」無法播放，請確認檔案已上傳。`}));
+  el.play().catch(()=>{   // 瀏覽器擋自動播放時，顯示按鈕讓現場人員點一下
+    const btn=document.createElement('button');btn.className='btn';btn.textContent='點此播放影片';
+    btn.onclick=()=>{btn.remove();el.play().catch(()=>{})};box.appendChild(btn);
+  });
+}
 /* ========== 主流程與權限 ========== */
 function render(){
   timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[];
@@ -628,6 +661,7 @@ function render(){
   document.querySelectorAll('[data-stage]').forEach(mountStage);
   if(r==='admin'&&role==='admin'&&admTab==='data')mountQR();
   if(r==='screen')preload();
+  syncVideo(r==='screen');
   const d=S.draw;
   if(d){const el=Date.now()-drawStart(d),dur=DUR[d.tier];if(el<dur-OPEN_BEFORE)later(soft,dur-OPEN_BEFORE-el+20);else if(el<dur)later(soft,dur-el+20)}
 }
@@ -635,7 +669,6 @@ function download(name,rows){try{const ws=XLSX.utils.aoa_to_sheet(rows);const wb
 const ckRows=()=>[['工號','姓名','部門','桌次','職稱','報到時間'],...S.employees.map(e=>[e.id,e.name,e.dept,e.table,e.title||'',S.checkins[e.id]?(isAuto(e)?'免報到':hm(S.checkins[e.id])):'未報到'])];
 const winRows=()=>[['獎項','內容','工號','姓名','部門','桌次','狀態','時間'],...S.winners.map(w=>{const e=emp(w.id)||{},p=prize(w.prize)||{};return [p.name,p.reward,w.id,e.name,e.dept,e.table,w.status==='won'?'中獎':'棄權',hm(w.at)]})];
 const ACT={
-  meOut(){memMe=null;ls(ME_KEY,null);watchMine();justIn=null;justInDup=false;ckDept=ckPick=null;meTab='agenda';location.hash='#checkin'},
   ckDept(b){ckDept=b.dataset.d;ckPick=null;msg='';render();scrollTo(0,0)},
   async ckPick(b){const id=b.dataset.id;ckPick=id;ckPickAt=null;ckLoading=true;msg='';render();scrollTo(0,0);
     try{const s=await getDoc(ckRef(id));if(ckPick===id)ckPickAt=s.exists()?toMs(s.data().at):null}catch(e){}ckLoading=false;if(ckPick===id)render()},
@@ -652,6 +685,8 @@ const ACT={
   go(b){goSlide(+b.dataset.i)},
   draw(b){const sel=$('#'+b.dataset.sel);if(sel)selPrize=sel.value;if(busy)return;busy=true;act(async()=>{try{return await startDraw(selPrize)}finally{busy=false}})},
   redraw(){if(busy)return;busy=true;act(async()=>{try{return await redraw()}finally{busy=false}})},
+  playVideo(b){const id=b.dataset.id;act(()=>updateDoc(stateRef,{video:{id,at:Date.now()},videoErr:''}))},
+  stopVideo(){act(()=>updateDoc(stateRef,{video:null}))},
   closeDraw(){if(S.draw)act(()=>updateDoc(stateRef,{'draw.closed':true}))},
   closeWin(){setCeleb(S.draw.at);render()},
   fs(b,e){if(e.target.closest('.pj-tools'))return;try{if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(x){}},
