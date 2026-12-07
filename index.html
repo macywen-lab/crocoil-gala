@@ -170,10 +170,11 @@ label>input,label>select{margin-top:4px}
 .pj>img.fade{animation:fadein .5s ease}
 @keyframes fadein{from{opacity:0}}
 .pj-draw{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:3vw;align-items:center;padding:3vh 4vw 2vh;background:#140b04 url(slides/draw-bg2.jpg) center/cover no-repeat}
-.pj-draw .pj-head b,.pj-draw .pj-head span,.pj-draw aside h3,.pj-draw aside p,.pj-draw .st-cap{text-shadow:0 2px 10px rgba(60,0,8,.75)}
+.pj-draw .pj-head b,.pj-draw .pj-head span{text-shadow:0 0 6px rgba(0,0,0,.95),0 0 22px rgba(0,0,0,.9),0 4px 10px rgba(0,0,0,.9)}
+.pj-draw aside h3,.pj-draw aside p,.pj-draw .st-cap{text-shadow:0 0 6px rgba(0,0,0,.9),0 2px 12px rgba(0,0,0,.85)}
 .pj-draw aside p{color:#fff3dc!important}
-.pj-head{grid-column:1/-1;text-align:center;border-bottom:1px solid var(--line);padding-bottom:1.5vh}
-.pj-head b{display:block;font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(44px,6vw,120px);line-height:1.1;color:var(--gold2)}
+.pj-head{grid-column:1/-1;justify-self:center;text-align:center;padding:1vh 4vw 1.4vh;border-radius:24px;background:radial-gradient(ellipse at center,rgba(20,6,0,.82) 0,rgba(20,6,0,.6) 55%,rgba(20,6,0,0) 75%)}
+.pj-head b{display:block;font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(44px,6vw,120px);line-height:1.1;color:#ffe08a;-webkit-text-stroke:2px #3a1400;paint-order:stroke fill}
 .pj-head span{font-size:clamp(24px,2.8vw,56px);color:var(--ink)}
 .pj-draw .st-prize{display:none}
 .pj-draw .stage{padding:0}
@@ -182,10 +183,10 @@ label>input,label>select{margin-top:4px}
 .pj-draw .land-cap{position:absolute;left:0;right:0;top:calc(var(--w)*.06);margin:0}
 /* 橫式信封：寬 W、高 0.52W，信箋往上抽出一半，姓名放大 */
 .env.land{width:var(--w);height:calc(var(--w)*.52);margin:calc(var(--w)*.34) auto 0}
-.env.land .letter{left:5%;right:5%;top:7%;height:86%;justify-content:flex-start;padding-top:calc(var(--w)*.035);gap:calc(var(--w)*.006)}
-.env.land .letter small{font-size:calc(var(--w)*.03)}
-.env.land .letter b{font-size:calc(var(--w)*.125);line-height:1.1}
-.env.land .letter span{font-size:calc(var(--w)*.034)}
+.env.land .letter{left:4%;right:4%;top:6%;height:88%;justify-content:flex-start;padding-top:calc(var(--w)*.02);gap:0}
+.env.land .letter small{font-size:calc(var(--w)*.028)}
+.env.land .letter b{font-size:calc(var(--w) * min(.24, .8 / var(--n,3)));line-height:1.05;letter-spacing:.02em}
+.env.land .letter span{font-size:calc(var(--w)*.036);margin-top:calc(var(--w)*.004)}
 .env.land .env-front{clip-path:polygon(0 30%,50% 64%,100% 30%,100% 100%,0 100%);background:linear-gradient(transparent 86%,rgba(217,178,95,.6) 86% 88%,transparent 88%),linear-gradient(165deg,#d81c39,#a10f26)}
 .env.land .flap{height:64%}
 .env.land .seal{top:64%;width:calc(var(--w)*.12);font-size:calc(var(--w)*.06)}
@@ -197,7 +198,7 @@ label>input,label>select{margin-top:4px}
 .pj-draw aside h3{font-size:clamp(26px,2.6vw,50px);color:var(--gold2)}
 .pj-draw aside p{color:var(--mute);margin:.6vh 0 1.6vh;font-size:clamp(18px,1.8vw,34px)}
 .pj-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8vh .8vw}
-.pj-list li{padding:1.1vh 1vw;border-radius:12px;background:rgba(70,0,12,.55);border:1px solid rgba(242,220,158,.55);text-align:center;font-family:'Noto Serif TC',serif;font-size:clamp(22px,2.5vw,48px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pj-list li{padding:1.1vh 1vw;border-radius:12px;background:rgba(92,8,22,.93);border:1px solid rgba(242,220,158,.75);box-shadow:0 4px 14px rgba(0,0,0,.45);text-align:center;font-family:'Noto Serif TC',serif;font-size:clamp(22px,2.5vw,48px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pj-tools{position:absolute;top:10px;right:10px;display:flex;gap:8px;opacity:0;transition:opacity .3s}
 .pj:hover .pj-tools{opacity:1}
 .pj-hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 14px;border-radius:99px;font-size:13px;color:var(--mute);animation:hide 0s 6s forwards}
@@ -482,7 +483,7 @@ const ORN='<svg class="orn" viewBox="0 0 160 14" aria-hidden="true"><path d="M0 
 const CORNER='<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 24V8a6 6 0 0 1 6-6h16"/><path d="M6 24V12a6 6 0 0 1 6-6h12"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>';
 
 /* ========== 紅包舞台 ========== */
-function envHTML(w,cls){return `<div class="env ${cls||''}"><div class="env-back"></div><div class="letter">${w?`<small>恭喜</small><b>${esc(w.name)}</b><span>${esc(w.dept)}</span>`:''}</div><div class="env-front"></div><div class="flap"></div><div class="seal">賀</div></div>`}
+function envHTML(w,cls){return `<div class="env ${cls||''}"><div class="env-back"></div><div class="letter">${w?`<small>恭喜</small><b style="--n:${Math.max(3,[...String(w.name)].length)}">${esc(w.name)}</b><span>${esc(w.dept)}</span>`:''}</div><div class="env-front"></div><div class="flap"></div><div class="seal">賀</div></div>`}
 function mountStage(box){
   const d=S.draw,ph=phase(),land=!!box.closest('.pj-draw');   // 大螢幕用橫式信封
   const L=land?' land':'';
