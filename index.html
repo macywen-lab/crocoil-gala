@@ -266,7 +266,7 @@ const DRINK_URL='https://script.google.com/macros/s/AKfycbx5XqHyQTsOvz4FhDN2To0N
 const VIDEOS=[{id:'v1',title:'2026 多一小步回顧',src:'videos/video1.mp4'},{id:'v2',title:'多一小步典範：感謝便利貼（紙飛機版）',src:'videos/video2.mp4'}];
 
 /* ========== Firebase 連線 ========== */
-import {initializeApp,getAuth,signInAnonymously,signInWithEmailAndPassword,signOut,onAuthStateChanged,setPersistence,browserSessionPersistence,initializeFirestore,memoryLocalCache,doc,collection,onSnapshot,getDoc,getDocFromServer,setDoc,updateDoc,writeBatch,runTransaction,serverTimestamp} from './vendor/firebase.js';
+import {initializeApp,getAuth,signInAnonymously,signInWithEmailAndPassword,signOut,onAuthStateChanged,setPersistence,browserSessionPersistence,initializeFirestore,memoryLocalCache,doc,collection,onSnapshot,getDoc,getDocFromServer,setDoc,updateDoc,deleteDoc,writeBatch,runTransaction,serverTimestamp} from './vendor/firebase.js';
 const firebaseConfig={apiKey:"AIzaSyDkEQYFLDbDfgExEQ_TJZHFFoeekaofcbM",authDomain:"crocoil-gala.firebaseapp.com",projectId:"crocoil-gala",storageBucket:"crocoil-gala.firebasestorage.app",messagingSenderId:"315978496689",appId:"1:315978496689:web:67f2b396ebf07ced420090"};
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
@@ -328,7 +328,9 @@ function listen(key,ref,onData){
   },err=>{
     console.warn('listener error',key,err);unsubs[key]=null;
     if(key==='state'){conn='offline';soft()}
-    setTimeout(()=>{if(!unsubs[key]&&auth.currentUser)resubscribe()},2000);   // 2 秒後自動重新連線
+    // 安全規則尚未更新（仍要求登入）時，暫時改用匿名登入；否則 2 秒後自動重新連線
+    if(err.code==='permission-denied'&&!auth.currentUser){anonFallback().then(()=>resubscribe());return}
+    setTimeout(()=>{if(!unsubs[key])resubscribe()},2000);
   });
 }
 function watchShared(){
@@ -354,24 +356,30 @@ function watchAll(){
 }
 function unwatchAll(){if(unsubs.all){unsubs.all();unsubs.all=null}}
 // 重新建立所有連線（換回前景、網路恢復、連線錯誤時）
-function resubscribe(){
-  if(!auth.currentUser)return;
+function resubscribe(full){
   ['state','roster'].forEach(k=>{if(unsubs[k]){unsubs[k]();unsubs[k]=null}});
   watchShared();
-  if(isStaff()){unwatchAll();watchAll()}else watchMine();
+  if(isStaff()){if(full)unwatchAll();watchAll()}else watchMine();
 }
+// 員工端不需要登入。只有在安全規則還是舊版時，才退回匿名登入（避免觸發「同一 IP 每小時 100 個新帳號」的上限）
+let anonP=null;
+function anonFallback(){if(auth.currentUser)return Promise.resolve();return anonP||(anonP=signInAnonymously(auth).catch(e=>{netErr='連線失敗，請確認網路後重新整理。';soft()}))}
+async function withAuth(fn){try{return await fn()}catch(e){if(e.code==='permission-denied'&&!auth.currentUser){await anonFallback();return fn()}throw e}}
 // 大螢幕與後台：每 5 秒直接向伺服器核對一次，若發現漏接就立刻補上並重新連線
+let lastVerify=0;
 async function verify(){
   if(!isStaff()||document.hidden)return;
+  const gap=route()==='screen'||getRole()==='screen'?5000:15000;if(Date.now()-lastVerify<gap-500)return;lastVerify=Date.now();
   try{
     const snap=await getDocFromServer(stateRef);lastSync=Date.now();
-    if(snap.exists()&&sig(snap.data())!==sig(S)&&!pendingSince){console.warn('state drift, resync');applyState(snap.data());resubscribe();soft()}
+    if(snap.exists()&&sig(snap.data())!==sig(S)&&!pendingSince){console.warn('state drift, resync');applyState(snap.data());if(unsubs.state){unsubs.state();unsubs.state=null}watchShared();soft()}
     if(conn!=='live'||pendingSince){conn='live';soft()}
   }catch(e){if(conn!=='offline'){conn='offline';soft()}}
 }
 setInterval(verify,5000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){resubscribe();verify()}});
-addEventListener('online',()=>{resubscribe();verify()});
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}if(Date.now()-hiddenAt>30000)resubscribe();lastVerify=0;verify()});
+addEventListener('online',()=>{resubscribe();lastVerify=0;verify()});
 function connPill(){
   const stuck=pendingSince&&Date.now()-pendingSince>3000;
   if(conn==='live'&&!stuck)return `<span class="pill ok">● 已連線・即時同步</span>`;
@@ -390,11 +398,12 @@ async function initState(){
 }
 async function boot(){
   try{await setPersistence(auth,browserSessionPersistence)}catch(e){}
-  onAuthStateChanged(auth,async u=>{
-    if(!u){try{await signInAnonymously(auth)}catch(e){netErr='連線失敗，請確認網路後重新整理。';soft()}return}
+  let first=true;
+  onAuthStateChanged(auth,u=>{
     ready.auth=true;
     if(isStaff()&&unsubs.mine){unsubs.mine();unsubs.mine=null}
-    resubscribe();
+    if(!isStaff())unwatchAll();
+    if(first||isStaff()){first=false;resubscribe(true)}
     soft();
   });
 }
@@ -416,16 +425,26 @@ async function goSlide(i){
   S.slide=i;S.maxSlide=patch.maxSlide;render();   // 先更新畫面，手感較即時
   await act(()=>updateDoc(stateRef,patch));
 }
+// 網路不穩時：送出逾時不當作失敗；同一支手機剛送出的報到，再按一次會直接進入個人頁（不會被當成重複報到）
+const PENDING_KEY='ttx-gala-pending';
+const timeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Object.assign(new Error('timeout'),{code:'timeout'})),ms))]);
+async function ckExists(id){try{return (await timeout(withAuth(()=>getDoc(ckRef(id))),10000)).exists()}catch(x){return null}}
 async function doCheckin(id){
   const e=emp(id);
   if(!e)return {err:'名單中找不到這位同仁，請洽報到桌人員協助。'};
-  let exists=false;
-  try{exists=(await getDoc(ckRef(e.id))).exists()}catch(x){}
-  if(exists)return {err:'此姓名已完成報到，無法重複報到。如需協助請洽人資報到桌。'};   // 不開放代為報到
-  try{await setDoc(ckRef(e.id),{at:serverTimestamp()})}
-  catch(x){try{exists=(await getDoc(ckRef(e.id))).exists()}catch(y){}return {err:exists?'此姓名已完成報到，無法重複報到。如需協助請洽人資報到桌。':'報到失敗，請確認網路後再試一次，或洽報到桌人員協助。'}}
+  const mineBefore=ls(PENDING_KEY)===e.id;
+  let exists=await ckExists(e.id);
+  if(exists){if(mineBefore){setMe(e.id);return {e,dup:true}}return {err:'此姓名已完成報到，無法重複報到。如需協助請洽人資報到桌。'}}   // 不開放代為報到
+  ls(PENDING_KEY,e.id);
+  try{await timeout(withAuth(()=>setDoc(ckRef(e.id),{at:serverTimestamp()})),12000)}
+  catch(x){
+    exists=await ckExists(e.id);
+    if(exists&&x.code==='timeout'){setMe(e.id);return {e}}           // 其實已送達，只是回應較慢
+    if(exists&&x.code==='permission-denied')return {err:'此姓名已完成報到，無法重複報到。如需協助請洽人資報到桌。'};
+    return {err:'網路較慢，報到資料可能還在送出中。請確認網路後再按一次「確認報到」，或洽報到桌人員協助。'};
+  }
   setMe(e.id);
-  return {e,dup:exists};   // 已報到：直接進入個人頁，不重複計算
+  return {e,dup:false};
 }
 function lockMsg(){
   const t=`第 ${S.slide+1} 頁「${SLIDES[S.slide]}」`;
@@ -464,7 +483,7 @@ async function resetEvent(list){
   const b=writeBatch(db),auto=new Set(list.filter(isAuto).map(e=>e.id));
   Object.keys(S.checkins).forEach(id=>{if(!auto.has(id))b.delete(ckRef(id))});   // 同一筆資料在一次批次中只寫一次
   auto.forEach(id=>b.set(ckRef(id),{at:serverTimestamp()}));
-  b.update(stateRef,{slide:0,maxSlide:0,winners:[],draw:null});
+  b.update(stateRef,{slide:0,maxSlide:0,winners:[],draw:null,video:null,videoErr:''});
   await b.commit();
 }
 
@@ -524,8 +543,8 @@ function stepsHTML(n){return `<div class="steps">${['選部門','點姓名','確
 function vCheckin(){
   let body;
   if(ckPick){
-    const e=emp(ckPick),at=ckPickAt;
-    body=`${stepsHTML(2)}<div class="card" style="text-align:center"><p class="muted" style="margin:0">${esc(e.dept)}${e.title?'・'+esc(e.title):''}</p><h2 style="font-size:34px;margin:6px 0 14px">${esc(e.name)}</h2><p class="muted small" style="margin:0">你的桌次</p><div class="tableno">${tableTxt(e.table)}</div>${noteHTML(e)}${at?`<p class="alert" style="margin:12px 0 0;text-align:start">此姓名已於 ${hm(at)} 完成報到，無法在這支手機重複報到。<br>如果是你本人換了手機，請洽人資報到桌協助。</p>`:''}<p class="msg err" role="alert">${esc(msg)}</p>${at?'':`<button class="btn" style="width:100%;min-height:54px;font-size:18px" data-act="ckGo" ${busy||ckLoading?'disabled':''}>${ckLoading?'確認中…':busy?'報到中…':'確認報到'}</button>`}<button class="btn ghost" style="width:100%;margin-top:10px" data-act="ckBack">不是我，返回</button></div>`;
+    const e=emp(ckPick),at=ckPickAt,mineNow=ls(PENDING_KEY)===ckPick;
+    body=`${stepsHTML(2)}<div class="card" style="text-align:center"><p class="muted" style="margin:0">${esc(e.dept)}${e.title?'・'+esc(e.title):''}</p><h2 style="font-size:34px;margin:6px 0 14px">${esc(e.name)}</h2><p class="muted small" style="margin:0">你的桌次</p><div class="tableno">${tableTxt(e.table)}</div>${noteHTML(e)}${at&&!mineNow?`<p class="alert" style="margin:12px 0 0;text-align:start">此姓名已於 ${hm(at)} 完成報到，無法在這支手機重複報到。<br>如果是你本人換了手機，請洽人資報到桌協助。</p>`:''}<p class="msg err" role="alert">${esc(msg)}</p>${at&&!mineNow?'':`<button class="btn" style="width:100%;min-height:54px;font-size:18px" data-act="ckGo" ${busy||ckLoading?'disabled':''}>${ckLoading?'確認中…':busy?'報到中…':at?'進入個人頁面':'確認報到'}</button>`}<button class="btn ghost" style="width:100%;margin-top:10px" data-act="ckBack">不是我，返回</button></div>`;
   }else if(ckDept){
     const list=S.employees.filter(e=>e.dept===ckDept);
     body=`${stepsHTML(1)}<div class="card"><div class="head"><h2 style="font-size:20px">${esc(ckDept)}</h2><button class="btn ghost sm" data-act="ckBack">返回選部門</button></div><p class="small muted" style="margin:4px 0 10px">請點選你的姓名</p><div class="names">${list.map(e=>`<button data-act="ckPick" data-id="${esc(e.id)}" ><b>${esc(e.name)}</b><span>${isAuto(e)?'免報到':esc(e.title||'')}</span></button>`).join('')}</div></div>`;
@@ -642,7 +661,8 @@ function vAdmin(){
   return `<div class="adm"><div class="head" style="padding-top:10px"><h1 style="font-size:28px">人資後台</h1><div class="row">${connPill()}<button class="btn ghost sm" data-act="logout">登出</button></div></div><nav class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="${admTab===k?'on':''}" aria-selected="${admTab===k}" data-act="atab" data-k="${k}">${l}</button>`).join('')}</nav>${body}</div>`;
 }
 let openDepts=new Set();
-function ckRow(e){return `<tr><td>${esc(e.id)}</td><td>${esc(e.name)}</td><td>${esc(e.dept)}</td><td>${esc(e.table)}</td><td><button class="btn ghost sm" data-act="elig" data-id="${esc(e.id)}" title="點一下切換">${e.eligible?'參加':'<span class="muted">不參加</span>'}</button></td><td>${S.checkins[e.id]?`<span class="ok">✓ ${isAuto(e)?'免報到':hm(S.checkins[e.id])}</span>`:`<button class="btn ghost sm" data-act="manual" data-id="${esc(e.id)}">人工補登</button>`}</td></tr>`}
+function ckRow(e){return `<tr><td>${esc(e.id)}</td><td>${esc(e.name)}</td><td>${esc(e.dept)}</td><td>${esc(e.table)}</td><td><button class="btn ghost sm" data-act="elig" data-id="${esc(e.id)}" title="點一下切換">${e.eligible?'參加':'<span class="muted">不參加</span>'}</button></td><td>${S.checkins[e.id]?`<span class="ok">✓ ${isAuto(e)?'免報到':hm(S.checkins[e.id])}</span> ${armCk===e.id?`<button class="btn sm" data-act="unck" data-id="${esc(e.id)}">確定取消</button>`:`<button class="btn ghost sm" data-act="unck" data-id="${esc(e.id)}" title="點錯姓名或被他人報到時使用">取消報到</button>`}`:`<button class="btn ghost sm" data-act="manual" data-id="${esc(e.id)}">人工補登</button>`}</td></tr>`}
+let armCk=null;
 const ckTable=list=>`<table class="stack"><thead><tr><th>工號</th><th>姓名</th><th>部門</th><th>桌次</th><th>抽獎</th><th>報到</th></tr></thead><tbody>${list.map(ckRow).join('')}</tbody></table>`;
 // 名單：先列部門，點開才顯示該部門名單；有輸入搜尋時直接列出符合的人
 function ckList(){
@@ -659,6 +679,7 @@ async function mountQR(){
   const url=location.href.split('#')[0];
   try{if(!QR)QR=(await import('./vendor/qrcode.mjs')).default;const q=QR(0,'M');q.addData(url);q.make();el.innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:false})}catch(e){el.textContent='QR Code 產生失敗'}
 }
+function refreshCk(){const el=$('#ckList');if(el)el.innerHTML=ckList();else render()}
 function loadScript(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function loadingHTML(t){return `<div class="wrap">${heroHTML()}<div class="card" style="text-align:center"><p style="margin:0">${esc(netErr||t||'載入中，請稍候…')}</p></div></div>`}
 
@@ -708,7 +729,7 @@ const winRows=()=>[['獎項','內容','工號','姓名','部門','桌次','狀�
 const ACT={
   ckDept(b){ckDept=b.dataset.d;ckPick=null;msg='';render();scrollTo(0,0)},
   async ckPick(b){const id=b.dataset.id;ckPick=id;ckPickAt=null;ckLoading=true;msg='';render();scrollTo(0,0);
-    try{const s=await getDoc(ckRef(id));if(ckPick===id)ckPickAt=s.exists()?toMs(s.data().at):null}catch(e){}ckLoading=false;if(ckPick===id)render()},
+    try{const s=await withAuth(()=>getDoc(ckRef(id)));if(ckPick===id)ckPickAt=s.exists()?toMs(s.data().at):null}catch(e){}ckLoading=false;if(ckPick===id)render()},
   ckBack(){if(ckPick)ckPick=null;else ckDept=null;msg='';render()},
   async ckGo(){if(busy)return;busy=true;render();const r=await doCheckin(ckPick);busy=false;if(r.err){msg=r.err;render();return}msg='';justIn=r.e.id;justInDup=!!r.dup;meTab='agenda';ckDept=ckPick=null;location.hash='#me';render()},
   loginRole(b){loginRole=b.dataset.k;msg='';render()},
@@ -728,7 +749,8 @@ const ACT={
   closeDraw(){if(S.draw)act(()=>updateDoc(stateRef,{'draw.closed':true}))},
   closeWin(){setCeleb(S.draw.at);render()},
   fs(b,e){if(e.target.closest('.pj-tools'))return;try{if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(x){}},
-  async logout(){clearRole();msg='';unwatchAll();try{await signOut(auth)}catch(e){}location.hash='#checkin';render()},
+  async logout(){clearRole();msg='';unwatchAll();try{await signOut(auth)}catch(e){}S.checkins={};location.hash='#checkin';render()},
+  unck(b){const id=b.dataset.id;if(armCk!==id){armCk=id;refreshCk();return}armCk=null;act(()=>deleteDoc(ckRef(id)))},
   manual(b){const id=b.dataset.id;act(()=>setDoc(ckRef(id),{at:serverTimestamp()}))},
   addPrize(){const id='p'+Date.now().toString(36);act(()=>savePrizes([...S.prizes,{id,name:'新獎項',reward:'現金 1,000 元',count:1,tier:'small',slide:EXTRA_SLIDE,added:true}]))},
   delPrize(b){const id=b.dataset.id;act(()=>savePrizes(S.prizes.filter(p=>p.id!==id)))},
