@@ -273,6 +273,9 @@ const auth=getAuth(app);
 // 強制使用 long polling：公司防火牆、防毒軟體常會擋住串流連線，造成畫面不同步
 const db=initializeFirestore(app,{localCache:memoryLocalCache(),experimentalForceLongPolling:true});
 const stateRef=doc(db,'gala','state'),rosterRef=doc(db,'gala','roster');
+// 工號 2234（含）以後的同仁：預設不具抽獎資格（後台仍可個別改為「參加」）
+const NO_DRAW_FROM=2234,RULE_VER=1;
+const lateHire=id=>{const n=parseInt(String(id).replace(/\D/g,''),10);return Number.isFinite(n)&&n>=NO_DRAW_FROM};
 const ckRef=id=>doc(db,'checkins',id);
 const DEFAULT_PRIZES=(()=>{const prizes=[['p1','幸福獎','高級細口電手沖壺',2,'small',14],['p2','幸福獎','高級微壓料理鍋',1,'small',14],['p3','幸福獎','高級電烤箱',1,'small',14],['p4','快樂獎','禮券 1,000 元',10,'small',15],['p5','驚喜獎','禮券 2,000 元',10,'small',17],['p6','福氣獎','禮券 2,000 元',10,'small',18],['p7','好運獎','現金 1,000 元',10,'small',21],['p8','財運獎','現金 1,000 元',10,'small',22],['p9','鴻運獎','現金 6,000 元',1,'big',25],['p10','金運獎','現金 8,000 元',1,'big',26],['p11','頭獎','現金 12,000 元',1,'big',27],['p12','特獎','現金 20,000 元',1,'big',28]].map(([id,name,reward,count,tier,slide])=>({id,name,reward,count,tier,slide}));;return prizes})();
 
@@ -340,6 +343,7 @@ function watchShared(){
   });
   if(!unsubs.roster)listen('roster',rosterRef,snap=>{
     rosterMissing=!snap.exists();S.employees=snap.exists()?(snap.data().list||[]):[];ready.roster=true;soft();
+    if(snap.exists()&&isStaff()&&(snap.data().ruleVer||0)<RULE_VER)saveRoster(S.employees.map(e=>lateHire(e.id)?{...e,eligible:false}:e)).catch(x=>console.warn(x));
   });
 }
 function watchMine(){
@@ -477,7 +481,7 @@ async function startDraw(pid,forfeitAt){
   return out;
 }
 async function savePrizes(list){await updateDoc(stateRef,{prizes:list})}
-async function saveRoster(list){await setDoc(rosterRef,{list,ids:list.map(e=>e.id),updated:serverTimestamp()})}
+async function saveRoster(list){await setDoc(rosterRef,{list,ids:list.map(e=>e.id),ruleVer:RULE_VER,updated:serverTimestamp()})}
 // 清除報到紀錄（第 1 桌自動報到）＋抽獎與簡報歸零
 async function resetEvent(list){
   const b=writeBatch(db),auto=new Set(list.filter(isAuto).map(e=>e.id));
@@ -655,7 +659,7 @@ function vAdmin(){
     body=`<section class="card"><h2>獎項設定</h2><p class="small muted" style="margin:0 0 8px">依簡報內容建立，共 ${S.prizes.reduce((a,p)=>a+Number(p.count||0),0)} 名。開抽後紅包搖晃 3 秒即揭曉得獎者；「簡報頁」決定該獎項在哪一頁才能開抽。</p><table class="stack"><thead><tr><th>名稱</th><th>內容</th><th>名額</th><th>簡報頁</th><th>已抽</th><th></th></tr></thead><tbody>${S.prizes.map(p=>{const used=p.count-remain(p);return `<tr><td><input data-p="${esc(p.id)}" data-f="name" value="${esc(p.name)}" aria-label="名稱">${p.added?'<span class="badge" style="margin:4px 0 0">新增・第 30 頁抽</span>':''}</td><td><input data-p="${esc(p.id)}" data-f="reward" value="${esc(p.reward)}" aria-label="內容"></td><td><input data-p="${esc(p.id)}" data-f="count" type="number" min="${used||1}" value="${p.count}" style="width:76px" aria-label="名額"></td><td><select data-p="${esc(p.id)}" data-f="slide" aria-label="簡報頁"><option value="-1">不指定</option>${SLIDES.map((t,i)=>`<option value="${i}" ${p.slide===i?'selected':''}>${i+1}. ${esc(t)}</option>`).join('')}</select></td><td>${used}</td><td>${used?'':`<button class="btn ghost sm" data-act="delPrize" data-id="${esc(p.id)}">刪除</button>`}</td></tr>`}).join('')}</tbody></table><button class="btn ghost" style="margin-top:12px" data-act="addPrize">＋ 新增獎項</button><p class="small muted" style="margin:6px 0 0">只有簡報翻到該獎項的頁面才能開抽，其他頁面一律鎖定；新增的獎項在第 30 頁開抽。</p></section>`;
   }else{
     body=`<div class="grid2"><section class="card"><h2>報到 QR Code</h2><p class="small muted" style="margin:0 0 10px">員工掃描後會開啟報到頁。可右鍵另存圖片，印在報到立牌上。</p><div class="qr" id="qr"></div><p class="small" style="margin:8px 0 0;word-break:break-all">${esc(location.href.split('#')[0])}</p></section>
-    <section class="card"><h2>匯入員工名單</h2><p class="small muted" style="margin:0 0 10px">Excel 或 CSV，格式與「尾牙名單和桌次安排.xls」相同即可：部門名稱、員工編號、員工姓名、桌次、職稱、備註（報到後會顯示給本人）。第 1 桌會自動設為已報到。可另加一欄「參加抽獎」，填「否」代表不參加。</p><input type="file" id="file" accept=".xlsx,.xls,.csv">${rosterMissing&&!importRows?'<p class="alert" style="margin:10px 0 0">尚未匯入名單，員工目前無法報到。請先匯入「尾牙名單和桌次安排.xls」。</p>':''}${importRows?`<p>讀到 <b class="gold">${importRows.length}</b> 位員工。匯入後會清空目前的報到與中獎紀錄。</p><div class="row"><button class="btn" data-act="doImport">確認匯入</button><button class="btn ghost" data-act="cancelImport">取消</button></div>`:''}<p class="msg err">${esc(dmsg)}</p></section></div>
+    <section class="card"><h2>匯入員工名單</h2><p class="small muted" style="margin:0 0 10px">Excel 或 CSV，格式與「尾牙名單和桌次安排.xls」相同即可：部門名稱、員工編號、員工姓名、桌次、職稱、備註（報到後會顯示給本人）。第 1 桌會自動設為已報到。工號 2234（含）以後的同仁預設不參加抽獎。可另加一欄「參加抽獎」，填「否」代表不參加、填「是」代表參加。</p><input type="file" id="file" accept=".xlsx,.xls,.csv">${rosterMissing&&!importRows?'<p class="alert" style="margin:10px 0 0">尚未匯入名單，員工目前無法報到。請先匯入「尾牙名單和桌次安排.xls」。</p>':''}${importRows?`<p>讀到 <b class="gold">${importRows.length}</b> 位員工。匯入後會清空目前的報到與中獎紀錄。</p><div class="row"><button class="btn" data-act="doImport">確認匯入</button><button class="btn ghost" data-act="cancelImport">取消</button></div>`:''}<p class="msg err">${esc(dmsg)}</p></section></div>
     <section class="card" style="margin-top:14px"><h2>匯出</h2><p class="small muted" style="margin:0 0 10px">下載 Excel 檔，方便核對報到與發放獎項。</p><div class="row"><button class="btn" data-act="xls" data-k="ck">下載報到名單</button><button class="btn" data-act="xls" data-k="win">下載中獎名單</button><button class="btn ghost" data-act="exp" data-k="win">複製中獎名單</button></div>${exportText?`<textarea readonly style="margin-top:10px" aria-label="匯出內容">${esc(exportText)}</textarea>`:''}</section>`;
   }
   return `<div class="adm"><div class="head" style="padding-top:10px"><h1 style="font-size:28px">人資後台</h1><div class="row">${connPill()}<button class="btn ghost sm" data-act="logout">登出</button></div></div><nav class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="${admTab===k?'on':''}" aria-selected="${admTab===k}" data-act="atab" data-k="${k}">${l}</button>`).join('')}</nav>${body}</div>`;
@@ -782,7 +786,7 @@ document.addEventListener('change',async e=>{
       await loadScript('vendor/xlsx.full.min.js');
       const wb=XLSX.read(await t.files[0].arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false});
       const seen=new Set(),out=[];
-      rows.forEach(r=>{const g=(...k)=>String(k.map(x=>r[x]).find(v=>v!==undefined&&v!=='')??'').trim();const id=g('員工編號','工號').toUpperCase(),name=g('員工姓名','姓名').replace(/\s/g,'');if(!id||!name||seen.has(id))return;seen.add(id);out.push({id,name,dept:g('部門名稱','部門'),table:g('桌次','桌號'),title:g('職稱'),note:g('備註').replace(/^其中2位坐15桌$/,'一廠有2位同仁請坐15桌'),eligible:!/^(否|N|NO|0|不參加)$/i.test(String(r['參加抽獎']??'').trim())})});
+      rows.forEach(r=>{const g=(...k)=>String(k.map(x=>r[x]).find(v=>v!==undefined&&v!=='')??'').trim();const id=g('員工編號','工號').toUpperCase(),name=g('員工姓名','姓名').replace(/\s/g,'');if(!id||!name||seen.has(id))return;seen.add(id);out.push({id,name,dept:g('部門名稱','部門'),table:g('桌次','桌號'),title:g('職稱'),note:g('備註').replace(/^其中2位坐15桌$/,'一廠有2位同仁請坐15桌'),eligible:(v=>/^(否|N|NO|0|不參加)$/i.test(v)?false:/^(是|Y|YES|1|參加)$/i.test(v)?true:!lateHire(id))(String(r['參加抽獎']??'').trim())})});
       if(!out.length){dmsg='找不到資料，請確認第一列標題有「員工編號」「員工姓名」。';importRows=null}else{dmsg='';importRows=out}
     }catch(x){dmsg='檔案讀取失敗，請確認是 Excel 或 CSV 檔。'}
     render();
