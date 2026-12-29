@@ -543,20 +543,29 @@ function vLogin(target){
   return `<div class="wrap">${heroHTML()}<form class="card form" id="loginForm"><h2 style="font-size:22px">工作人員登入</h2><div class="tabs" role="radiogroup" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:0">${[['screen','大螢幕'],['admin','後台控制']].map(([k,l])=>`<button type="button" role="radio" aria-checked="${r===k}" class="${r===k?'on':''}" data-act="loginRole" data-k="${k}">${l}</button>`).join('')}</div><p class="small muted" style="margin:0">${r==='screen'?'登入後這個視窗只會顯示簡報與抽獎畫面，作為現場投影用。':'切換簡報、開抽、查看報到與匯出名單。'}</p><input type="hidden" name="role" value="${r}"><label>密碼<input name="pw" type="password" autocomplete="current-password" required></label><p class="msg err" role="alert">${esc(msg)}</p><button class="btn" type="submit" ${busy?'disabled':''}>${busy?'登入中…':'登入'}${r==='screen'?'大螢幕':'後台控制'}</button></form></div>`;
 }
 
-/* ========== 報到頁：選部門 → 點姓名 → 確認報到 ========== */
-let ckDept=null,ckPick=null,ckPickAt=null,ckLoading=false;
+/* ========== 報到頁：選部門 → 點姓名 → 確認報到（一廠、二廠先選廠，再選課別） ========== */
+const plantOf=d=>(/^[一二]廠/.exec(d)||[''])[0];   // 「一廠製造課」「一廠」→「一廠」；其他部門 → 空字串
+let ckPlant=null,ckDept=null,ckPick=null,ckPickAt=null,ckLoading=false;
 function stepsHTML(n){return `<div class="steps">${['選部門','點姓名','確認報到'].map((t,i)=>`<span class="${i<n?'done':''} ${i===n?'on':''}"><i>${i+1}</i>${t}</span>`).join('')}</div>`}
 function vCheckin(){
   let body;
   if(ckPick){
     const e=emp(ckPick),at=ckPickAt,mineNow=ls(PENDING_KEY)===ckPick;
     body=`${stepsHTML(2)}<div class="card" style="text-align:center"><p class="muted" style="margin:0">${esc(e.dept)}${e.title?'・'+esc(e.title):''}</p><h2 style="font-size:34px;margin:6px 0 14px">${esc(e.name)}</h2><p class="muted small" style="margin:0">你的桌次</p><div class="tableno">${tableTxt(e.table)}</div>${noteHTML(e)}${at&&!mineNow?`<p class="alert" style="margin:12px 0 0;text-align:start">此姓名已於 ${hm(at)} 完成報到，無法在這支手機重複報到。<br>如果是你本人換了手機，請洽人資報到桌協助。</p>`:''}<p class="msg err" role="alert">${esc(msg)}</p>${at&&!mineNow?'':`<button class="btn" style="width:100%;min-height:54px;font-size:18px" data-act="ckGo" ${busy||ckLoading?'disabled':''}>${ckLoading?'確認中…':busy?'報到中…':at?'進入個人頁面':'確認報到'}</button>`}<button class="btn ghost" style="width:100%;margin-top:10px" data-act="ckBack">不是我，返回</button></div>`;
-  }else if(ckDept){
-    const list=S.employees.filter(e=>e.dept===ckDept);
-    body=`${stepsHTML(1)}<div class="card"><div class="head"><h2 style="font-size:20px">${esc(ckDept)}</h2><button class="btn ghost sm" data-act="ckBack">返回選部門</button></div><p class="small muted" style="margin:4px 0 10px">請點選你的姓名</p><div class="names">${list.map(e=>`<button data-act="ckPick" data-id="${esc(e.id)}" ><b>${esc(e.name)}</b><span>${isAuto(e)?'免報到':esc(e.title||'')}</span></button>`).join('')}</div></div>`;
+    return `<div class="wrap">${heroHTML()}${body}</div>`;
+  }
+  const inPlant=ckPlant?S.employees.filter(e=>plantOf(e.dept)===ckPlant):[],subs=[...new Set(inPlant.map(e=>e.dept))];
+  const cur=ckDept||(subs.length===1?subs[0]:null);   // 名單沒有分課別時，選廠後直接列出姓名
+  if(cur){
+    const list=S.employees.filter(e=>e.dept===cur);
+    body=`${stepsHTML(1)}<div class="card"><div class="head"><h2 style="font-size:20px">${esc(cur)}</h2><button class="btn ghost sm" data-act="ckBack">${ckPlant&&ckDept?'返回選課別':'返回選部門'}</button></div><p class="small muted" style="margin:4px 0 10px">請點選你的姓名</p><div class="names">${list.map(e=>`<button data-act="ckPick" data-id="${esc(e.id)}" ><b>${esc(e.name)}</b><span>${isAuto(e)?'免報到':esc(e.title||'')}</span></button>`).join('')}</div></div>`;
+  }else if(subs.length){
+    // 部門只寫「一廠」的人（廠長）：按鈕顯示職稱，才不會被誤認為全廠名單
+    const label=(d,l)=>d!==ckPlant?d.slice(ckPlant.length):[...new Set(l.map(e=>e.title).filter(Boolean))].join('、')||'其他同仁';
+    body=`${stepsHTML(0)}<div class="card"><div class="head"><h2 style="font-size:20px">${esc(ckPlant)}</h2><button class="btn ghost sm" data-act="ckBack">返回選部門</button></div><p class="small muted" style="margin:4px 0 10px">請點選你的課別</p><div class="depts">${subs.map(d=>{const l=inPlant.filter(e=>e.dept===d);return `<button data-act="ckDept" data-d="${esc(d)}">${esc(label(d,l))}<span>${l.length}</span></button>`}).join('')}</div></div>`;
   }else{
-    const depts=[...new Set(S.employees.map(e=>e.dept))];
-    body=`${stepsHTML(0)}<p class="small muted" style="margin:0 0 10px">請點選你的部門</p><div class="depts">${depts.map(d=>`<button data-act="ckDept" data-d="${esc(d)}">${esc(d)}<span>${S.employees.filter(e=>e.dept===d).length}</span></button>`).join('')}</div>`;
+    const groups=[...new Set(S.employees.map(e=>plantOf(e.dept)||e.dept))];
+    body=`${stepsHTML(0)}<p class="small muted" style="margin:0 0 10px">請點選你的部門</p><div class="depts">${groups.map(d=>{const p=plantOf(d);return `<button data-act="${p?'ckPlant':'ckDept'}" data-d="${esc(d)}">${esc(d)}<span>${S.employees.filter(e=>(p?plantOf(e.dept):e.dept)===d).length}</span></button>`}).join('')}</div>`;
   }
   return `<div class="wrap">${heroHTML()}${body}</div>`;
 }
@@ -736,11 +745,12 @@ function download(name,rows){try{const ws=XLSX.utils.aoa_to_sheet(rows);const wb
 const ckRows=()=>[['工號','姓名','部門','桌次','職稱','報到時間'],...S.employees.map(e=>[e.id,e.name,e.dept,e.table,e.title||'',S.checkins[e.id]?(isAuto(e)?'免報到':hm(S.checkins[e.id])):'未報到'])];
 const winRows=()=>[['獎項','內容','工號','姓名','部門','桌次','狀態','時間'],...S.winners.map(w=>{const e=emp(w.id)||{},p=prize(w.prize)||{};return [p.name,p.reward,w.id,e.name,e.dept,e.table,w.status==='won'?'中獎':'棄權',hm(w.at)]})];
 const ACT={
+  ckPlant(b){ckPlant=b.dataset.d;ckDept=ckPick=null;msg='';render();scrollTo(0,0)},
   ckDept(b){ckDept=b.dataset.d;ckPick=null;msg='';render();scrollTo(0,0)},
   async ckPick(b){const id=b.dataset.id;ckPick=id;ckPickAt=null;ckLoading=true;msg='';render();scrollTo(0,0);
     try{const s=await withAuth(()=>getDoc(ckRef(id)));if(ckPick===id)ckPickAt=s.exists()?toMs(s.data().at):null}catch(e){}ckLoading=false;if(ckPick===id)render()},
-  ckBack(){if(ckPick)ckPick=null;else ckDept=null;msg='';render()},
-  async ckGo(){if(busy)return;busy=true;render();const r=await doCheckin(ckPick);busy=false;if(r.err){msg=r.err;render();return}msg='';justIn=r.e.id;justInDup=!!r.dup;meTab='agenda';ckDept=ckPick=null;location.hash='#me';render()},
+  ckBack(){if(ckPick)ckPick=null;else if(ckDept)ckDept=null;else ckPlant=null;msg='';render()},
+  async ckGo(){if(busy)return;busy=true;render();const r=await doCheckin(ckPick);busy=false;if(r.err){msg=r.err;render();return}msg='';justIn=r.e.id;justInDup=!!r.dup;meTab='agenda';ckPlant=ckDept=ckPick=null;location.hash='#me';render()},
   loginRole(b){loginRole=b.dataset.k;msg='';render()},
   elig(b){const id=b.dataset.id;act(()=>saveRoster(S.employees.map(e=>e.id===id?{...e,eligible:!e.eligible}:e)))},
   mtab(b){meTab=b.dataset.k;justIn=null;render()},
