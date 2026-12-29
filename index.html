@@ -59,6 +59,10 @@ label>input,label>select{margin-top:4px}
 .vi{display:block;font-family:system-ui,"Segoe UI",Roboto,"Noto Sans",sans-serif;font-weight:400;font-size:12px;line-height:1.3;letter-spacing:0}
 .btn:has(.vi){flex-direction:column;gap:1px}.btn.sm .vi{font-size:11px}.btn[data-act=ckGo] .vi{font-size:14px}.msg .vi,.alert .vi{font-size:13px;margin-top:4px}
 .msg:has(.vi){margin:10px 0 12px}
+.tabs button .vi{font-size:11px;line-height:1.2;white-space:normal}.pin .tabs button{padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.chip .vi{font-size:11px}.badge .vi{display:inline;margin-inline-start:4px;font-size:11px}.now-sl .row{flex-wrap:nowrap}.now-sl .row b{min-width:0}.live{flex:none}
+.head h1 .vi,.win h2 .vi{font-size:14px;margin-top:3px;white-space:normal}.win .vi,.st-prize .vi,.st-cap .vi{font-size:13px}.st-prize .vi{margin-top:2px}.serif .vi{margin-top:4px}.mates summary .vi{margin-top:2px}
+.res .head h3{min-width:0;flex:1}.res .head>span{flex:none}.st-prize:has(.vi){padding-bottom:16px}
 .steps b{font-weight:inherit;min-width:0;line-height:1.3}.steps i{flex:none}.steps .vi{font-size:11px}
 @media(max-width:480px){.steps span{flex-direction:column;justify-content:flex-start;gap:3px;text-align:center}}
 .steps .done{color:var(--gold2)}.steps .done i{background:var(--gold);color:#4a0811;border-color:var(--gold)}
@@ -516,18 +520,18 @@ const CORNER='<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-
 function envHTML(w,cls){return `<div class="env ${cls||''}"><div class="env-back"></div><div class="letter">${w?`<small>恭喜</small><b style="--n:${Math.max(3,[...String(w.name)].length)}">${esc(w.name)}</b><span>${esc(w.dept)}</span>`:''}</div><div class="env-front"></div><div class="flap"></div><div class="seal">賀</div></div>`}
 function mountStage(box){
   const d=S.draw,ph=phase(),land=!!box.closest('.pj-draw');   // 大螢幕用橫式信封
-  const L=land?' land':'';
-  if(ph==='idle'){box.innerHTML=`<p class="st-prize">&nbsp;</p>${envHTML(null,L)}<p class="st-cap"><small>等待抽獎開始，請留意主持人</small></p>`;return}
+  const L=land?' land':'',vi=route()==='me',tr=vi?bi:esc;   // 越南文只出現在員工個人頁，大螢幕維持中文
+  if(ph==='idle'){box.innerHTML=`<p class="st-prize">&nbsp;</p>${envHTML(null,L)}<p class="st-cap"><small>${tr('等待抽獎開始，請留意主持人')}</small></p>`;return}
   const p=prize(d.prize)||{name:'獎項',reward:''},w=emp(d.id)||{name:'—',dept:''};
-  const head=`<p class="st-prize"><b>${esc(p.name)}</b><span>${esc(p.reward)}</span></p>`;
+  const head=`<p class="st-prize"><b>${esc(p.name)}</b><span>${esc(p.reward)}</span>${vi?viPrize(p):''}</p>`;
   if(ph==='shake'){
-    box.innerHTML=head+envHTML(null,'shake'+L)+`<p class="st-cap${land?' land-cap':''}"><span class="tick" data-tick>　</span><small>抽獎中…</small></p>`;
+    box.innerHTML=head+envHTML(null,'shake'+L)+`<p class="st-cap${land?' land-cap':''}"><span class="tick" data-tick>　</span><small>${tr('抽獎中…')}</small></p>`;
     const t=box.querySelector('[data-tick]');const names=S.employees.filter(e=>e.eligible).map(e=>e.name);
     if(names.length)every(()=>{t.textContent=names[Math.random()*names.length|0]},90);
     return;
   }
   const opening=ph==='open'&&Date.now()-drawStart(d)-(DUR[d.tier]-OPEN_BEFORE)<350;
-  const cap=land?'':`<p class="st-cap">${ph==='done'?`恭喜 <b class="gold">${esc(w.dept)}・${esc(w.name)}</b>`:'<small>揭曉中…</small>'}</p>`;
+  const cap=land?'':`<p class="st-cap">${ph==='done'?`恭喜 <b class="gold">${esc(w.dept)}・${esc(w.name)}</b>${vi?viTag(VI['恭喜']):''}`:`<small>${tr('揭曉中…')}</small>`}</p>`;
   box.innerHTML=head+envHTML(w,(opening?'':'open instant')+L)+cap;
   if(opening){const e=box.querySelector('.env');requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('open')))}
 }
@@ -560,10 +564,37 @@ const VI={
   '此姓名已完成報到，無法重複報到。如需協助請洽人資報到桌。':'Tên này đã điểm danh, không thể điểm danh lại. Nếu cần hỗ trợ, vui lòng đến quầy điểm danh của phòng Nhân sự.',
   '網路較慢，報到資料可能還在送出中。請確認網路後再按一次「確認報到」，或洽報到桌人員協助。':'Mạng chậm, dữ liệu điểm danh có thể vẫn đang được gửi. Vui lòng kiểm tra mạng rồi bấm lại “Xác nhận điểm danh”, hoặc liên hệ nhân viên tại quầy điểm danh.',
   '載入中，請稍候…':'Đang tải, vui lòng chờ…','活動資料準備中，請稍後再試，或洽報到桌人員。':'Dữ liệu đang được chuẩn bị. Vui lòng thử lại sau hoặc liên hệ nhân viên tại quầy điểm danh.',
-  '連線失敗，請確認網路後重新整理。':'Kết nối thất bại. Vui lòng kiểm tra mạng rồi tải lại trang.'
+  '連線失敗，請確認網路後重新整理。':'Kết nối thất bại. Vui lòng kiểm tra mạng rồi tải lại trang.',
+  '此姓名已於 {t} 完成報到，無法在這支手機重複報到。如果是你本人換了手機，請洽人資報到桌協助。':'Tên này đã điểm danh lúc {t}, không thể điểm danh lại trên điện thoại này. Nếu đây là bạn và bạn đã đổi điện thoại, vui lòng đến quầy điểm danh của phòng Nhân sự để được hỗ trợ.',
+  /* 個人頁（{ } 內由系統帶入數字） */
+  '2026年度暮年聯歡會':'Tiệc tất niên năm 2026','2027.01.08（五）17:00':'Thứ Sáu, 08/01/2027, 17:00','龍湖宴會館 2F 翡翠廳':'Nhà hàng tiệc Long Hồ, tầng 2, sảnh Phỉ Thúy',
+  '歡迎你':'Chào mừng bạn','工號 {n}':'Mã nhân viên: {n}','座位':'Bàn số','你的座位 第 {n} 桌':'Chỗ ngồi của bạn: bàn số {n}',
+  '同桌同仁 {n} 位':'{n} đồng nghiệp ngồi cùng bàn','同區同仁 {n} 位':'{n} đồng nghiệp cùng khu vực bàn',
+  '行程':'Chương trình','抽獎':'Bốc thăm','中獎名單':'Trúng thưởng','喝酒登記':'Đăng ký rượu bia',
+  '節目進度':'Tiến độ chương trình','進行中':'Đang diễn ra','現場同步':'Trực tiếp','還有 {n} 個神秘環節，敬請期待':'Còn {n} tiết mục bí mật, hãy cùng chờ đón!','關閉':'Đóng',
+  '等待抽獎開始，請留意主持人':'Chờ bắt đầu bốc thăm, vui lòng chú ý người dẫn chương trình','抽獎中…':'Đang bốc thăm…','揭曉中…':'Đang công bố…','恭喜':'Chúc mừng!',
+  '你已抽中':'Bạn đã trúng','請洽管理部領獎！':'Vui lòng liên hệ Phòng Quản lý (管理部) để nhận thưởng!','尚未抽中，好運還在後頭！':'Bạn chưa trúng thưởng, may mắn vẫn còn ở phía sau!',
+  '中過獎的同仁不會重複中獎，抽獎開始時這裡會即時播放。':'Người đã trúng sẽ không trúng lần nữa. Khi bắt đầu bốc thăm, nội dung sẽ được phát trực tiếp tại đây.',
+  '恭喜你':'Chúc mừng bạn!','抽中':'Bạn đã trúng thưởng','我知道了':'Tôi đã biết',
+  '尚未開獎':'Chưa có kết quả','抽獎開始後，得獎名單會在這裡即時出現':'Sau khi bắt đầu bốc thăm, danh sách trúng thưởng sẽ hiển thị ngay tại đây',
+  '已開出 {n} 個獎項，共 {m} 位得獎':'Đã công bố {n} giải, tổng cộng {m} người trúng thưởng','已開出':'Đã công bố',
+  '尾牙喝酒登記':'Đăng ký uống rượu bia tại tiệc tất niên','有喝酒的同仁請點下方按鈕填寫登記':'Nếu bạn có uống rượu bia, vui lòng bấm nút bên dưới để đăng ký','開啟喝酒登記':'Mở trang đăng ký','安全第一・喝酒不開車':'An toàn là trên hết – Đã uống rượu bia thì không lái xe',
+  /* 節目名稱 */
+  '開場・活動資訊':'Khai mạc – Thông tin sự kiện','暮年會程序':'Trình tự chương trình','總經理致詞':'Tổng giám đốc phát biểu',
+  '服務年資獎（一年）':'Giải thâm niên (1 năm)','服務年資獎（二年）':'Giải thâm niên (2 năm)','服務年資獎（三年）':'Giải thâm niên (3 năm)','服務年資獎（十年）':'Giải thâm niên (10 năm)','服務年資獎（十五年）':'Giải thâm niên (15 năm)','服務年資獎（二十年）':'Giải thâm niên (20 năm)','服務年資獎（二十五年）':'Giải thâm niên (25 năm)',
+  '頒發工廠零職災獎金':'Trao thưởng nhà máy không tai nạn lao động','尾牙晚宴':'Dùng tiệc tất niên','多一小步年終回顧':'“Thêm một bước nhỏ” – Nhìn lại cuối năm','2026 多一小步大使':'Đại sứ “Thêm một bước nhỏ” 2026',
+  '財神爺來囉':'Thần Tài đến rồi!','啤酒快飲王':'Vua uống bia nhanh','猜歌遊戲':'Trò chơi đoán bài hát','加碼':'Giải thưởng thêm',
+  /* 獎項與獎品 */
+  '幸福獎':'Giải Hạnh phúc','快樂獎':'Giải Vui vẻ','驚喜獎':'Giải Bất ngờ','福氣獎':'Giải Phúc khí','好運獎':'Giải May mắn','財運獎':'Giải Tài lộc','鴻運獎':'Giải Hồng vận','金運獎':'Giải Kim vận','頭獎':'Giải Nhất','特獎':'Giải Đặc biệt',
+  '高級細口電手沖壺':'Ấm điện vòi nhỏ pha cà phê cao cấp','高級微壓料理鍋':'Nồi áp suất nhẹ đa năng cao cấp','高級電烤箱':'Lò nướng điện cao cấp',
+  '禮券 {n} 元':'Phiếu quà tặng {n} Đài tệ','現金 {n} 元':'Tiền mặt {n} Đài tệ'
 };
 const viTag=t=>`<small class="vi" lang="vi">${esc(t)}</small>`;
 const bi=zh=>esc(zh)+(VI[zh]?viTag(VI[zh]):'');
+const viT=(k,v={})=>viTag(VI[k].replace(/\{(\w+)\}/g,(_,x)=>v[x]??''));   // 只輸出越南文，並帶入數字
+// 獎項：名稱與獎品合併成一行越南文；後台自行新增、對照表沒有的文字就只顯示中文
+const viReward=t=>{const m=/^(禮券|現金)\s*([\d,]+)\s*元$/.exec(t||'');return m?VI[m[1]+' {n} 元'].replace('{n}',m[2]):VI[t]||''};
+const viPrize=p=>{const t=[VI[p?.name],viReward(p?.reward)].filter(Boolean).join(' – ');return t?viTag(t):''};
 /* ========== 報到頁：選部門 → 點姓名 → 確認報到（一廠、二廠先選廠，再選課別） ========== */
 const plantOf=d=>(/^[一二]廠/.exec(d)||[''])[0];   // 「一廠製造課」「一廠」→「一廠」；其他部門 → 空字串
 let ckPlant=null,ckDept=null,ckPick=null,ckPickAt=null,ckLoading=false;
@@ -572,7 +603,7 @@ function vCheckin(){
   let body;
   if(ckPick){
     const e=emp(ckPick),at=ckPickAt,mineNow=ls(PENDING_KEY)===ckPick;
-    body=`${stepsHTML(2)}<div class="card" style="text-align:center"><p class="muted" style="margin:0">${esc(e.dept)}${e.title?'・'+esc(e.title):''}</p><h2 style="font-size:34px;margin:6px 0 14px">${esc(e.name)}</h2><p class="muted small" style="margin:0">${bi('你的桌次')}</p><div class="tableno">${tableTxt(e.table)}</div>${noteHTML(e)}${at&&!mineNow?`<p class="alert" style="margin:12px 0 0;text-align:start">此姓名已於 ${hm(at)} 完成報到，無法在這支手機重複報到。<br>如果是你本人換了手機，請洽人資報到桌協助。${viTag(`Tên này đã điểm danh lúc ${hm(at)}, không thể điểm danh lại trên điện thoại này. Nếu đây là bạn và bạn đã đổi điện thoại, vui lòng đến quầy điểm danh của phòng Nhân sự để được hỗ trợ.`)}</p>`:''}<p class="msg err" role="alert">${bi(msg)}</p>${at&&!mineNow?'':`<button class="btn" style="width:100%;min-height:54px;font-size:18px" data-act="ckGo" ${busy||ckLoading?'disabled':''}>${bi(ckLoading?'確認中…':busy?'報到中…':at?'進入個人頁面':'確認報到')}</button>`}<button class="btn ghost" style="width:100%;margin-top:10px" data-act="ckBack">${bi('不是我，返回')}</button></div>`;
+    body=`${stepsHTML(2)}<div class="card" style="text-align:center"><p class="muted" style="margin:0">${esc(e.dept)}${e.title?'・'+esc(e.title):''}</p><h2 style="font-size:34px;margin:6px 0 14px">${esc(e.name)}</h2><p class="muted small" style="margin:0">${bi('你的桌次')}</p><div class="tableno">${tableTxt(e.table)}</div>${noteHTML(e)}${at&&!mineNow?`<p class="alert" style="margin:12px 0 0;text-align:start">此姓名已於 ${hm(at)} 完成報到，無法在這支手機重複報到。<br>如果是你本人換了手機，請洽人資報到桌協助。${viT('此姓名已於 {t} 完成報到，無法在這支手機重複報到。如果是你本人換了手機，請洽人資報到桌協助。',{t:hm(at)})}</p>`:''}<p class="msg err" role="alert">${bi(msg)}</p>${at&&!mineNow?'':`<button class="btn" style="width:100%;min-height:54px;font-size:18px" data-act="ckGo" ${busy||ckLoading?'disabled':''}>${bi(ckLoading?'確認中…':busy?'報到中…':at?'進入個人頁面':'確認報到')}</button>`}<button class="btn ghost" style="width:100%;margin-top:10px" data-act="ckBack">${bi('不是我，返回')}</button></div>`;
     return `<div class="wrap">${heroHTML()}${body}</div>`;
   }
   const inPlant=ckPlant?S.employees.filter(e=>plantOf(e.dept)===ckPlant):[],subs=[...new Set(inPlant.map(e=>e.dept))];
@@ -596,17 +627,17 @@ const noteHTML=e=>e.note?`<p class="note">${bi(e.note)}</p>`:'';
 function agendaHTML(){
   const cur=S.slide,max=S.maxSlide,left=SLIDES.length-1-max;
   const list=[];for(let i=0;i<=max;i++)list.push(i);
-  return `<h3 class="gold" style="font-size:18px;margin:16px 0 0">節目進度</h3>
-  <ol class="ag">${list.map(i=>`<li class="${i===cur?'cur':''}"><button data-act="zoom" data-i="${i}"><img src="${slideSrc(i)}" alt="" loading="lazy"><span><b>${esc(SLIDES[i])}</b>${i===cur?'<span class="badge">進行中</span>':''}</span><span class="n">${i+1}</span></button></li>`).join('')}
-  ${left>0?`<li class="lock">${LOCK}<span>還有 <b class="gold">${left}</b> 個神秘環節，敬請期待</span></li>`:''}</ol>`;
+  return `<h3 class="gold" style="font-size:18px;margin:16px 0 0">${bi('節目進度')}</h3>
+  <ol class="ag">${list.map(i=>`<li class="${i===cur?'cur':''}"><button data-act="zoom" data-i="${i}"><img src="${slideSrc(i)}" alt="" loading="lazy"><span><b>${bi(SLIDES[i])}</b>${i===cur?`<span class="badge">${bi('進行中')}</span>`:''}</span><span class="n">${i+1}</span></button></li>`).join('')}
+  ${left>0?`<li class="lock">${LOCK}<span>還有 <b class="gold">${left}</b> 個神秘環節，敬請期待${viT('還有 {n} 個神秘環節，敬請期待',{n:left})}</span></li>`:''}</ol>`;
 }
-const nowCard=()=>`<div class="card now-sl"><img src="${slideSrc(S.slide)}" alt="${esc(SLIDES[S.slide])}"><div class="row"><b>${esc(SLIDES[S.slide])}</b><span class="live">現場同步</span></div></div>`;
+const nowCard=()=>`<div class="card now-sl"><img src="${slideSrc(S.slide)}" alt="${esc(SLIDES[S.slide])}"><div class="row"><b>${bi(SLIDES[S.slide])}</b><span class="live"><span>${bi('現場同步')}</span></span></div></div>`;
 function resultsHTML(me){
   // 只顯示已開出的獎項：最新開出的獎項排最上面，名單依抽出順序
   const ws=shown();
-  if(!ws.length)return `<div class="card res" style="text-align:center;padding:36px 18px"><h3>尚未開獎</h3><p class="muted small" style="margin:6px 0 0">抽獎開始後，得獎名單會在這裡即時出現</p></div>`;
+  if(!ws.length)return `<div class="card res" style="text-align:center;padding:36px 18px"><h3>${bi('尚未開獎')}</h3><p class="muted small" style="margin:6px 0 0">${bi('抽獎開始後，得獎名單會在這裡即時出現')}</p></div>`;
   const order=[];ws.forEach(w=>{const i=order.indexOf(w.prize);if(i>-1)order.splice(i,1);order.unshift(w.prize)});
-  return `<p class="small muted" style="margin:0 0 8px">已開出 ${order.length} 個獎項，共 ${ws.length} 位得獎</p><div class="card res">${order.map(pid=>{const p=prize(pid)||{name:'',reward:'',count:0},list=ws.filter(w=>w.prize===pid);return `<div class="grp"><div class="head"><h3>${esc(p.name)}<span class="muted small" style="font-family:'Noto Sans TC';font-weight:400;margin-inline-start:8px">${esc(p.reward)}</span></h3><span class="small muted" style="white-space:nowrap">已開出 ${list.length} / ${p.count}</span></div><ul>${list.map(w=>{const e=emp(w.id)||{};return `<li class="${w.id===me?'me':''}"><b>${esc(e.name)}</b><span class="small" style="opacity:.75;margin-inline-start:4px">${esc(e.dept)}</span></li>`}).join('')}</ul></div>`}).join('')}</div>`;
+  return `<p class="small muted" style="margin:0 0 8px">已開出 ${order.length} 個獎項，共 ${ws.length} 位得獎${viT('已開出 {n} 個獎項，共 {m} 位得獎',{n:order.length,m:ws.length})}</p><div class="card res">${order.map(pid=>{const p=prize(pid)||{name:'',reward:'',count:0},list=ws.filter(w=>w.prize===pid);return `<div class="grp"><div class="head"><h3>${esc(p.name)}<span class="muted small" style="font-family:'Noto Sans TC';font-weight:400;margin-inline-start:8px">${esc(p.reward)}</span>${viPrize(p)}</h3><span class="small muted" style="white-space:nowrap">已開出 ${list.length} / ${p.count}${viTag(VI['已開出'])}</span></div><ul>${list.map(w=>{const e=emp(w.id)||{};return `<li class="${w.id===me?'me':''}"><b>${esc(e.name)}</b><span class="small" style="opacity:.75;margin-inline-start:4px">${esc(e.dept)}</span></li>`}).join('')}</ul></div>`}).join('')}</div>`;
 }
 function menuHTML(){
   return `<article class="mc"><span class="cn a">${CORNER}</span><span class="cn b">${CORNER}</span><span class="cn c">${CORNER}</span><span class="cn d">${CORNER}</span>
@@ -630,17 +661,17 @@ function vMe(){
   const mine=shown().filter(w=>w.id===me);
   let tab;
   if(meTab==='agenda')tab=agendaHTML();
-  else if(meTab==='draw')tab=`<div class="card"><div class="stage" data-stage></div></div><div class="card" style="margin-top:12px">${mine.length?mine.map(w=>`<p style="margin:0" class="gold"><b>你已抽中<br>${esc(prize(w.prize)?.name)}（${esc(prize(w.prize)?.reward)}）</b></p>`).join('')+`<p class="small muted" style="margin:4px 0 0">請洽管理部領獎！</p>`:`<p style="margin:0">尚未抽中，好運還在後頭！</p><p class="small muted" style="margin:4px 0 0">中過獎的同仁不會重複中獎，抽獎開始時這裡會即時播放。</p>`}</div>`;
+  else if(meTab==='draw')tab=`<div class="card"><div class="stage" data-stage></div></div><div class="card" style="margin-top:12px">${mine.length?mine.map(w=>`<p style="margin:0" class="gold"><b>你已抽中<br>${esc(prize(w.prize)?.name)}（${esc(prize(w.prize)?.reward)}）</b>${viTag(VI['你已抽中'])}${viPrize(prize(w.prize))}</p>`).join('')+`<p class="small muted" style="margin:4px 0 0">${bi('請洽管理部領獎！')}</p>`:`<p style="margin:0">${bi('尚未抽中，好運還在後頭！')}</p><p class="small muted" style="margin:4px 0 0">${bi('中過獎的同仁不會重複中獎，抽獎開始時這裡會即時播放。')}</p>`}</div>`;
   else if(meTab==='res')tab=resultsHTML(me);
-  else tab=`<div class="card" style="text-align:center;padding:30px 20px"><h2 style="font-size:26px;color:var(--gold2)">尾牙喝酒登記</h2><p class="muted" style="margin:10px 0 20px;font-size:clamp(13px,3.7vw,16px)">有喝酒的同仁請點下方按鈕填寫登記</p><a class="btn" style="width:100%;min-height:56px;font-size:18px" href="${DRINK_URL}" target="_blank" rel="noopener">開啟喝酒登記</a><p class="serif gold" style="margin:22px 0 0;font-size:18px">安全第一・喝酒不開車</p></div>`;
+  else tab=`<div class="card" style="text-align:center;padding:30px 20px"><h2 style="font-size:26px;color:var(--gold2)">${bi('尾牙喝酒登記')}</h2><p class="muted" style="margin:10px 0 20px;font-size:clamp(13px,3.7vw,16px)">${bi('有喝酒的同仁請點下方按鈕填寫登記')}</p><a class="btn" style="width:100%;min-height:56px;font-size:18px" href="${DRINK_URL}" target="_blank" rel="noopener">${bi('開啟喝酒登記')}</a><p class="serif gold" style="margin:22px 0 0;font-size:18px">${bi('安全第一・喝酒不開車')}</p></div>`;
   let win='';
-  if(ph==='done'&&d.id===me&&!isCeleb(d.at)){const p=prize(d.prize)||{};win=`<div class="win" role="dialog" aria-label="中獎通知"><div class="card"><p class="muted" style="margin:0">${esc(e.name)}，恭喜你</p><h2>抽中 ${esc(p.name)}</h2><p class="gold serif" style="font-size:22px;margin:0 0 14px">${esc(p.reward)}</p><p style="margin:0 0 18px">請洽管理部領獎！</p><button class="btn" style="width:100%" data-act="closeWin">我知道了</button></div></div>`;if(!fxSeen.has('me'+d.at)){fxSeen.add('me'+d.at);later(confetti,30)}}
-  const zoom=zoomI!==null?`<div class="zoom" data-act="unzoom"><div style="text-align:center"><img src="${slideSrc(zoomI,'hd')}" alt="${esc(SLIDES[zoomI])}"><br><button class="btn ghost">關閉</button></div></div>`:'';
+  if(ph==='done'&&d.id===me&&!isCeleb(d.at)){const p=prize(d.prize)||{};win=`<div class="win" role="dialog" aria-label="中獎通知"><div class="card"><p class="muted" style="margin:0">${esc(e.name)}，恭喜你${viTag(VI['恭喜你'])}</p><h2>抽中 ${esc(p.name)}${viTag(VI['抽中']+(VI[p.name]?': '+VI[p.name]:''))}</h2><p class="gold serif" style="font-size:22px;margin:0 0 14px">${esc(p.reward)}${viReward(p.reward)?viTag(viReward(p.reward)):''}</p><p style="margin:0 0 18px">${bi('請洽管理部領獎！')}</p><button class="btn" style="width:100%" data-act="closeWin">${bi('我知道了')}</button></div></div>`;if(!fxSeen.has('me'+d.at)){fxSeen.add('me'+d.at);later(confetti,30)}}
+  const zoom=zoomI!==null?`<div class="zoom" data-act="unzoom"><div style="text-align:center"><img src="${slideSrc(zoomI,'hd')}" alt="${esc(SLIDES[zoomI])}"><br><button class="btn ghost">${bi('關閉')}</button></div></div>`:'';
   const ctl='';
-  const hello=justIn===e.id?`<div class="hello"><div><span class="small muted">${bi(justInDup?'你已完成報到，歡迎回來':'報到成功，歡迎蒞臨')}</span><div style="margin-top:6px">你的座位 <b>${tableTxt(e.table)}</b>${viTag(VI['你的座位'])}</div>${e.note?`<p class="note" style="margin-top:8px">${bi(e.note)}</p>`:''}</div></div>`:'';
-  return `<div class="wrap"><div class="head" style="padding-top:18px"><div><p class="muted small" style="margin:0">${esc(EVENT.title)}</p><h1 style="font-size:clamp(22px,6.4vw,28px);margin-top:4px;white-space:nowrap">${esc(e.name)}，歡迎你</h1><p class="muted" style="margin:2px 0 0">${esc(e.dept)}・工號 ${esc(e.id)}</p></div><div class="chip"><span>座位</span><b style="${/^\d+$/.test(e.table)?'':'font-size:20px'}">${esc(e.table)}</b><span>桌</span></div></div>${hello}${justIn===e.id?'':noteHTML(e)}${(()=>{const m=S.employees.filter(x=>x.table===e.table&&x.id!==e.id),zone=!/^\d+$/.test(e.table);return m.length?`<details class="mates"><summary>${tableTxt(e.table)}・${zone?'同區':'同桌'}同仁 ${m.length} 位</summary><ul>${m.map(x=>`<li>${esc(x.name)}<small>${esc(x.dept)}</small></li>`).join('')}</ul></details>`:''})()}
-  <div class="pin"><nav class="tabs" role="tablist">${[['agenda','行程'],['draw','抽獎'],['res','中獎名單'],['drink','喝酒登記']].map(([k,l])=>`<button role="tab" class="${meTab===k?'on':''}" aria-selected="${meTab===k}" data-act="mtab" data-k="${k}">${l}</button>`).join('')}</nav>${meTab==='agenda'?nowCard():''}</div><div style="margin-top:14px">${tab}</div>
-  <p class="small muted" style="text-align:center;margin-top:22px">${esc(EVENT.when)}<br>${esc(EVENT.where)}</p></div>${ctl}${win}${zoom}`;
+  const hello=justIn===e.id?`<div class="hello"><div><span class="small muted">${bi(justInDup?'你已完成報到，歡迎回來':'報到成功，歡迎蒞臨')}</span><div style="margin-top:6px">你的座位 <b>${tableTxt(e.table)}</b>${/^[\d~～\-]+$/.test(e.table)?viT('你的座位 第 {n} 桌',{n:e.table}):viTag(VI['你的座位'])}</div>${e.note?`<p class="note" style="margin-top:8px">${bi(e.note)}</p>`:''}</div></div>`:'';
+  return `<div class="wrap"><div class="head" style="padding-top:18px"><div><p class="muted small" style="margin:0">${bi(EVENT.title)}</p><h1 style="font-size:clamp(22px,6.4vw,28px);margin-top:4px;white-space:nowrap">${esc(e.name)}，歡迎你${viTag(VI['歡迎你'])}</h1><p class="muted" style="margin:2px 0 0">${esc(e.dept)}・工號 ${esc(e.id)}${viT('工號 {n}',{n:e.id})}</p></div><div class="chip"><span>${bi('座位')}</span><b style="${/^\d+$/.test(e.table)?'':'font-size:20px'}">${esc(e.table)}</b><span>桌</span></div></div>${hello}${justIn===e.id?'':noteHTML(e)}${(()=>{const m=S.employees.filter(x=>x.table===e.table&&x.id!==e.id),zone=!/^\d+$/.test(e.table);return m.length?`<details class="mates"><summary>${tableTxt(e.table)}・${zone?'同區':'同桌'}同仁 ${m.length} 位${viT(zone?'同區同仁 {n} 位':'同桌同仁 {n} 位',{n:m.length})}</summary><ul>${m.map(x=>`<li>${esc(x.name)}<small>${esc(x.dept)}</small></li>`).join('')}</ul></details>`:''})()}
+  <div class="pin"><nav class="tabs" role="tablist">${[['agenda','行程'],['draw','抽獎'],['res','中獎名單'],['drink','喝酒登記']].map(([k,l])=>`<button role="tab" class="${meTab===k?'on':''}" aria-selected="${meTab===k}" data-act="mtab" data-k="${k}">${bi(l)}</button>`).join('')}</nav>${meTab==='agenda'?nowCard():''}</div><div style="margin-top:14px">${tab}</div>
+  <p class="small muted" style="text-align:center;margin-top:22px">${bi(EVENT.when)}<span style="display:block;margin-top:6px">${bi(EVENT.where)}</span></p></div>${ctl}${win}${zoom}`;
 }
 let justInDup=false;
 /* ========== 大螢幕（簡報＋抽獎） ========== */
@@ -695,7 +726,7 @@ function vAdmin(){
     body=`<div class="grid2"><section class="card"><h2>報到 QR Code</h2><p class="small muted" style="margin:0 0 10px">員工掃描後會開啟報到頁。可右鍵另存圖片，印在報到立牌上。</p><div class="qr" id="qr"></div><p class="small" style="margin:8px 0 0;word-break:break-all">${esc(location.href.split('#')[0])}</p></section>
     <section class="card"><h2>匯入員工名單</h2><p class="small muted" style="margin:0 0 10px">Excel 或 CSV，格式與「尾牙名單和桌次安排.xls」相同即可：部門名稱、員工編號、員工姓名、桌次、職稱、備註（報到後會顯示給本人）。所有同仁（含第 1 桌）都需要自己報到。工號 2234（含）以後的同仁預設不參加抽獎。可另加一欄「參加抽獎」，填「否」代表不參加、填「是」代表參加。</p><input type="file" id="file" accept=".xlsx,.xls,.csv">${rosterMissing&&!importRows?'<p class="alert" style="margin:10px 0 0">尚未匯入名單，員工目前無法報到。請先匯入「尾牙名單和桌次安排.xls」。</p>':''}${importRows?`<p>讀到 <b class="gold">${importRows.length}</b> 位員工。匯入後會清空目前的報到與中獎紀錄。</p><div class="row"><button class="btn" data-act="doImport">確認匯入</button><button class="btn ghost" data-act="cancelImport">取消</button></div>`:''}<p class="msg err">${esc(dmsg)}</p></section></div><section class="card" style="margin-top:14px"><h2>新增單一同仁</h2><p class="small muted" style="margin:0 0 10px">臨時加入的同仁在這裡新增即可，<b>不會</b>清空報到與中獎紀錄。工號 2234（含）以後預設不參加抽獎，可在「報到」分頁的名單中再切換。</p><form id="addEmpForm" class="add-emp"><datalist id="deptList">${[...new Set(S.employees.map(e=>e.dept).filter(Boolean))].map(d=>`<option value="${esc(d)}">`).join('')}</datalist><label>部門名稱<input name="dept" list="deptList" required></label><label>員工編號<input name="eid" required inputmode="numeric"></label><label>員工姓名<input name="name" required></label><label>桌次<input name="table" required></label><label>職稱<input name="title"></label><label>備註<input name="note"></label><button class="btn" type="submit" ${busy?'disabled':''}>新增同仁</button></form><p class="msg err" role="alert">${esc(addMsg)}</p>${addOk?`<p class="msg ok">${esc(addOk)}</p>`:''}</section>
     <section class="card" style="margin-top:14px"><h2>匯出</h2><p class="small muted" style="margin:0 0 10px">下載 Excel 檔，方便核對報到與發放獎項。</p><div class="row"><button class="btn" data-act="xls" data-k="ck">下載報到名單</button><button class="btn" data-act="xls" data-k="win">下載中獎名單</button><button class="btn ghost" data-act="exp" data-k="win">複製中獎名單</button></div>${exportText?`<textarea readonly style="margin-top:10px" aria-label="匯出內容">${esc(exportText)}</textarea>`:''}</section>
-    <section style="margin-top:18px"><h2 style="margin:0 0 8px">中獎名單</h2>${resultsHTML(null)}</section>`;
+    <section style="margin-top:18px"><h2 style="margin:0 0 8px">中獎名單</h2>${resultsHTML(null).replace(/<small class="vi".*?<\/small>/g,'')}</section>`;
   }
   return `<div class="adm"><div class="head" style="padding-top:10px"><h1 style="font-size:28px">人資後台</h1><div class="row">${connPill()}<button class="btn ghost sm" data-act="logout">登出</button></div></div><nav class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="${admTab===k?'on':''}" aria-selected="${admTab===k}" data-act="atab" data-k="${k}">${l}</button>`).join('')}</nav>${body}</div>`;
 }
